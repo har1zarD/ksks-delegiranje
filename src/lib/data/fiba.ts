@@ -159,7 +159,15 @@ export async function getFibaGames() {
     const known = byId.get(g.id);
     // Zakašnjeli feed ne vraća završenu utakmicu na "zakazana"
     if (known?.status === "COMPLETE" && (g.status === "SCHEDULED" || g.status === "READY")) continue;
-    byId.set(g.id, { ...g, category: g.category ?? known?.category ?? null, stream_key: known?.stream_key ?? null });
+    // Kategorija iz baze ima prednost (feed takmičenja 50201 sve označi "a1", baza razdvaja A2 jug i A1 žene);
+    // liga saveza zadržava naše nazive ekipa iz baze umjesto FIBA naziva ("LOKOMOTIVA" → "KK Lokomotiva")
+    const league = Boolean(known?.category && LEAGUE_FIBA_CATEGORIES[known.category]);
+    byId.set(g.id, {
+      ...g,
+      ...(league && known ? { home_name: known.home_name, away_name: known.away_name } : {}),
+      category: known?.category ?? g.category ?? null,
+      stream_key: known?.stream_key ?? null,
+    });
   }
   const matchOf = new Map(linked.map((m) => [m.fiba_game_id!, m]));
   return [...byId.values()].map((g) => ({ ...withClubLogos(g, logos), match: matchOf.get(g.id) ?? null }));
