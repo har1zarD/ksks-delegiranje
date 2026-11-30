@@ -141,6 +141,8 @@ async function linkedMatches() {
   return rows(await createAdminClient().from("matches").select(LINKED_MATCH).not("fiba_game_id", "is", null));
 }
 
+const FINAL_STATUSES = new Set(["COMPLETE", "FINISHED", "CONFIRMED"]);
+
 export async function getFibaCompetitions() {
   await getCurrentUser();
   return competitionRows();
@@ -157,8 +159,8 @@ export async function getFibaGames() {
   const byId = new Map<number, FibaGameRow>(stored.map((g) => [g.id, g]));
   for (const g of feed) {
     const known = byId.get(g.id);
-    // Zakašnjeli feed ne vraća završenu utakmicu na "zakazana"
-    if (known?.status === "COMPLETE" && (g.status === "SCHEDULED" || g.status === "READY")) continue;
+    // Zakašnjeli feed ne vraća završenu utakmicu na "zakazana" ni na "u toku" 0:0 (kao sync_fiba_feed)
+    if (known?.status === "COMPLETE" && !FINAL_STATUSES.has(g.status)) continue;
     // Kategorija iz baze ima prednost (feed takmičenja 50201 sve označi "a1", baza razdvaja A2 jug i A1 žene);
     // liga saveza zadržava naše nazive ekipa iz baze umjesto FIBA naziva ("LOKOMOTIVA" → "KK Lokomotiva")
     const league = Boolean(known?.category && LEAGUE_FIBA_CATEGORIES[known.category]);
