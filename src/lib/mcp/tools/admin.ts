@@ -155,10 +155,8 @@ export const createMatch = defineTool({
     const rules = must(
       await db.from("competitions").select(CREW_DEFAULT_COLUMNS).eq("id", a.takmicenje_id).single(),
     );
-    // Liga saveza bez navedenog broja: broj para iz rasporeda saveza, ne "zadnji + 1" iz okidača
-    const leagueNumber = a.broj_utakmice
-      ? null
-      : await leagueMatchNumber(db, { competition_id: a.takmicenje_id, round: a.kolo ?? null, home_team_id: a.domacin_id, away_team_id: a.gost_id });
+    // Liga saveza: broj para iz rasporeda saveza ima prednost pred navedenim
+    const leagueNumber = await leagueMatchNumber(db, { competition_id: a.takmicenje_id, round: a.kolo ?? null, home_team_id: a.domacin_id, away_team_id: a.gost_id });
     const row = must(
       await db
         .from("matches")
@@ -168,7 +166,7 @@ export const createMatch = defineTool({
           away_team_id: a.gost_id,
           starts_at: sarajevoToISO(a.datum, a.vrijeme),
           round: a.kolo ?? null,
-          ...(a.broj_utakmice ? { number: a.broj_utakmice } : leagueNumber ? { number: leagueNumber } : {}),
+          ...(leagueNumber ? { number: leagueNumber } : a.broj_utakmice ? { number: a.broj_utakmice } : {}),
           hall_id: a.dvorana_id ?? homeHall,
           ...crewToRow(crewWith(crewDefaultsOf(rules), a)),
           notes: a.napomena ?? null,
@@ -212,7 +210,7 @@ export const updateMatch = defineTool({
   },
   async run(a, { db }) {
     const current = must(
-      await db.from("matches").select(`competition_id, home_team_id, away_team_id, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
+      await db.from("matches").select(`competition_id, round, home_team_id, away_team_id, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
       "Utakmica nije pronađena.",
     );
     if ((a.datum && !a.vrijeme) || (!a.datum && a.vrijeme)) throw new ToolError("Za promjenu termina navedi datum i vrijeme.");
@@ -221,6 +219,9 @@ export const updateMatch = defineTool({
     const home = a.domacin_id ?? current.home_team_id;
     const away = a.gost_id ?? current.away_team_id;
     if (a.takmicenje_id || a.domacin_id || a.gost_id) await checkTeams(db, competitionId, home, away);
+    // Liga saveza: broj para iz rasporeda saveza ima prednost pred navedenim
+    const round = a.kolo !== undefined ? a.kolo : current.round;
+    const leagueNumber = await leagueMatchNumber(db, { competition_id: competitionId, round, home_team_id: home, away_team_id: away }, a.utakmica_id);
 
     const patch = {
       competition_id: competitionId,
@@ -228,7 +229,7 @@ export const updateMatch = defineTool({
       away_team_id: away,
       ...(a.datum && a.vrijeme ? { starts_at: sarajevoToISO(a.datum, a.vrijeme) } : {}),
       ...(a.kolo !== undefined ? { round: a.kolo } : {}),
-      ...(a.broj_utakmice !== undefined ? { number: a.broj_utakmice } : {}),
+      ...(leagueNumber ? { number: leagueNumber } : a.broj_utakmice !== undefined ? { number: a.broj_utakmice } : {}),
       ...(a.dvorana_id !== undefined ? { hall_id: a.dvorana_id } : {}),
       ...(CREW_KEYS.some((k) => a[k] !== undefined) ? crewToRow(crewWith(crewOf(current), a)) : {}),
       ...(a.napomena !== undefined ? { notes: a.napomena } : {}),

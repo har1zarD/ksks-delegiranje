@@ -317,8 +317,8 @@ export async function createFixtureMatch(prev: FormState, f: FormData): Promise<
   const name = (id: string) => teams?.find((t) => t.id === id)?.name;
   if (!fixtures.some((x) => x.round === round && x.home === name(homeId) && x.away === name(awayId))) return { error: "Utakmica nije u rasporedu." };
   if (count) return { error: "Ova utakmica je već napravljena." };
-  // Liga saveza bez upisanog broja: broj para iz rasporeda saveza, ne "zadnji + 1" iz okidača
-  const leagueNumber = number ? null : await leagueMatchNumber(supabase, { competition_id: competitionId, round, home_team_id: homeId, away_team_id: awayId });
+  // Liga saveza: broj para iz rasporeda saveza ima prednost pred upisanim
+  const leagueNumber = await leagueMatchNumber(supabase, { competition_id: competitionId, round, home_team_id: homeId, away_team_id: awayId });
 
   const { error } = await supabase.from("matches").insert({
     competition_id: competitionId,
@@ -327,7 +327,7 @@ export async function createFixtureMatch(prev: FormState, f: FormData): Promise<
     away_team_id: awayId,
     hall_id: text(f, "hall_id") || null,
     starts_at: sarajevoToISO(date, time),
-    ...(number ? { number: Number(number) } : leagueNumber ? { number: leagueNumber } : {}),
+    ...(leagueNumber ? { number: leagueNumber } : number ? { number: Number(number) } : {}),
     // Sastav ekipe po pravilima takmičenja (Naknade)
     ...(competition ? crewToRow(crewDefaultsOf(competition)) : {}),
   });

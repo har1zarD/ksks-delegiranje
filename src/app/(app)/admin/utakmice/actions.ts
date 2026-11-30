@@ -51,11 +51,9 @@ export async function saveMatch(_prev: MatchFormState, formData: FormData): Prom
   if (number && (!Number.isInteger(Number(number)) || Number(number) < 1)) return { error: "Broj utakmice mora biti pozitivan broj." };
 
   const supabase = await createClient();
-  // Nova utakmica lige saveza bez upisanog broja: broj para iz rasporeda saveza, ne "zadnji + 1" iz okidača
-  if (!id && !number) {
-    const leagueNumber = await leagueMatchNumber(supabase, match);
-    if (leagueNumber) Object.assign(match, { number: leagueNumber });
-  }
+  // Liga saveza: broj para iz rasporeda saveza, i preko upisanog (forma predlaže "zadnji + 1") i pri izmjeni
+  const leagueNumber = await leagueMatchNumber(supabase, match, id || undefined);
+  if (leagueNumber) Object.assign(match, { number: leagueNumber });
   // Aktivirana utakmica: stari termin, dvorana i status, da se izmjena javi službenim licima i klubovima
   const before = id ? (await supabase.from("matches").select("starts_at, hall_id, status, published_at").eq("id", id).maybeSingle()).data : null;
   // Odgođena vraćena u zakazane je nova nominacija: ponovo neaktivirana, šalje se s ostalima (ne kao izmjena)

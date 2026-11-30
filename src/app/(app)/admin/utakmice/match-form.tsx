@@ -9,12 +9,17 @@ import { Bone, ButtonSkeleton, FieldSkeleton, Text } from "@/components/skeleton
 import { Select } from "@/components/select";
 import { confirmSubmit } from "@/components/confirm";
 import { Button, cx, Field } from "@/components/ui";
+import { BULLETIN_FIXTURES } from "@/lib/bulletin";
 import { crewDefaultsOf, type Crew } from "@/lib/crew";
 import { formatKM, matchCost, type FeeRules } from "@/lib/finance";
 import { MATCH_KIND_LABEL, MATCH_STATUS_LABEL, type MatchKind, type MatchStatus } from "@/lib/format";
 import { saveMatch, type MatchFormState } from "./actions";
 
 const NUMBER_HINT = "Sljedeći slobodan u takmičenju; možeš upisati broj iz rasporeda.";
+const LEAGUE_NUMBER_HINT = "Liga saveza: broj se uzima iz rasporeda saveza (po kolu i ekipama).";
+/** Prijedlog broja nove utakmice; liga saveza ga ne dobija jer broj ide iz rasporeda saveza, ne "zadnji + 1" */
+const suggestNumber = (nextNumbers: Record<string, number>, competitionId: string) =>
+  BULLETIN_FIXTURES[competitionId] ? "" : String(nextNumbers[competitionId] ?? 1);
 
 type Competition = FeeRules &
   Parameters<typeof crewDefaultsOf>[0] & {
@@ -64,7 +69,7 @@ export function MatchForm({
   const teams = competition?.teams ?? [];
   const isEdit = Boolean(values.id);
   // Broj se broji po takmičenju: nova utakmica predlaže sljedeći slobodan u izabranom takmičenju
-  const [number, setNumber] = useState(String(values.number ?? (isEdit ? "" : nextNumbers[competitionId] ?? 1)));
+  const [number, setNumber] = useState(values.number != null ? String(values.number) : isEdit ? "" : suggestNumber(nextNumbers, competitionId));
   const cost = crew ? matchCost(competition ?? null, crew) : null;
 
   return (
@@ -99,8 +104,8 @@ export function MatchForm({
         value={number}
         onChange={(e) => setNumber(e.target.value)}
         placeholder="Sljedeći slobodan"
-        hint={isEdit ? undefined : NUMBER_HINT}
-        required={isEdit}
+        hint={BULLETIN_FIXTURES[competitionId] ? LEAGUE_NUMBER_HINT : isEdit ? undefined : NUMBER_HINT}
+        required={isEdit && !BULLETIN_FIXTURES[competitionId]}
       />
       <Field label="Kolo" name="round" type="number" inputMode="numeric" min={1} defaultValue={values.round ?? ""} />
       {/* Vrsta: samo liga ulazi u tabelu */}
@@ -147,7 +152,7 @@ export function MatchForm({
           const next = competitions.find((c) => c.id === e.target.value);
           if (next && !isEdit) {
             setCrew(crewDefaultsOf(next));
-            setNumber(String(nextNumbers[next.id] ?? 1));
+            setNumber(suggestNumber(nextNumbers, next.id));
           }
         }}
         required
