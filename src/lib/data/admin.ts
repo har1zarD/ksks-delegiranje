@@ -178,8 +178,8 @@ async function matchPool(when: "upcoming" | "past", competitionId: string | null
   let q = createAdminClient().from("matches").select(ADMIN_MATCH_SELECT);
   if (competitionId) q = q.eq("competition_id", competitionId);
   // Završena utakmica je odigrana čim je neko označi završenom, i kad je datum u budućnosti; odgođena predstoji
-  // (čeka novi termin) i kad je prvobitni datum prošao
-  if (when === "upcoming") q = q.or(`starts_at.gte.${sarajevoToISO(day, "00:00")},status.in.(live,postponed)`).neq("status", "finished");
+  // (čeka novi termin) i kad je prvobitni datum prošao, kao i zakazana bez rezultata i delegiranih (nije se igrala)
+  if (when === "upcoming") q = q.or(`starts_at.gte.${sarajevoToISO(day, "00:00")},status.in.(scheduled,live,postponed)`).neq("status", "finished");
   else q = q.or(`starts_at.lt.${sarajevoToISO(addDays(day, 1), "00:00")},status.eq.finished`).not("status", "in", "(live,postponed)");
   return rows(await q.order("starts_at", { ascending: when === "upcoming" }).limit(POOL_LIMIT));
 }
@@ -192,12 +192,14 @@ export async function getAdminMatches(opts: { when: "upcoming" | "past"; competi
   const pool = await matchPool(opts.when, opts.competitionId ?? null, todayISO());
   const windowEnd = opts.days ? new Date(now + opts.days * 86_400_000).toISOString() : null;
   return pool
-    // Utakmica uživo i odgođena "predstoje" i kad je prošlo vrijeme početka; završena je odigrana i kad je datum u budućnosti
-    .filter((m) =>
-      opts.when === "upcoming"
-        ? (m.starts_at >= nowIso || m.status === "live" || m.status === "postponed") && m.status !== "finished"
-        : (m.starts_at < nowIso || m.status === "finished") && m.status !== "postponed",
-    )
+    // Utakmica uživo i odgođena "predstoje" i kad je prošlo vrijeme početka; završena je odigrana i kad je datum u budućnosti.
+    // Zakazana bez rezultata i bez delegiranih se nije igrala: predstoji (cron je sutradan označi odgođenom)
+    .filter((m) => {
+      const unplayed = m.status === "scheduled" && m.home_score == null && !m.assignments.some((a) => a.status === "pending" || a.status === "accepted");
+      return opts.when === "upcoming"
+        ? (m.starts_at >= nowIso || m.status === "live" || m.status === "postponed" || unplayed) && m.status !== "finished"
+        : (m.starts_at < nowIso || m.status === "finished") && m.status !== "postponed" && !unplayed;
+    })
     .filter((m) => !windowEnd || m.starts_at < windowEnd)
     .slice(0, MATCH_LIMIT)
     .map(({ assignments, ...m }) => ({
