@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // OCR share slika FIBA utakmica (/api/cron/fiba-ocr): worker i wasm se učitavaju iz node_modules
+  serverExternalPackages: ["tesseract.js"],
   // Fontovi i grbovi koje PDF-ovi i OG slika čitaju s diska (bez ovoga Next uvuče cijeli projekat, i output/, u svaku funkciju)
   outputFileTracingIncludes: {
     "/**": ["src/app/_og/*.woff", "public/brand/ksks-logo-1024.png", "public/competitions/ksbih.png", "public/competitions/pdf/ksbih.png"],

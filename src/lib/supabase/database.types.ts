@@ -955,6 +955,15 @@ isOneToOne: false
 "fiba_is_swapped":
 { Args: { "match": string; "game": number }; Returns: boolean
                            },
+"fiba_ocr_queue":
+{ Args: { "token": string }; Returns: { "id": number }[]
+                           },
+"fiba_ocr_save":
+{ Args: { "token": string; "game": number; "starts": string | null; "home": string; "away": string }; Returns: undefined
+                           },
+"link_fiba_pending":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
