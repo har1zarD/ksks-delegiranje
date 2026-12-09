@@ -590,3 +590,56 @@ export function absenceEmail(
 
   return { subject, text, html };
 }
+
+/** Poziv sudijama i pomoćnim sudijama da u aplikaciji unesu dostupnost za dane turnira (jedan email, svi u bcc) */
+export function tournamentEmail(tournament: { name: string; days: string[] }, link: string, logo: string) {
+  const subject = `Turnir ${tournament.name}: unesi svoju dostupnost`;
+  const intro = "Uđi u aplikaciju KSKS Nominacije i za svaki dan turnira označi da li si dostupan i od kad do kad.";
+
+  const text = [
+    `TURNIR ${tournament.name.toLocaleUpperCase("bs")}: UNESI SVOJU DOSTUPNOST`,
+    "Košarkaški savez Kantona Sarajevo",
+    "",
+    intro,
+    "",
+    "Dani turnira:",
+    ...tournament.days.map((d) => `  ${d}`),
+    "",
+    `Unesi dostupnost: ${link}`,
+    "",
+    "Takmičarska komisija KSKS",
+  ].join("\n");
+
+  const body = `<tr><td style="padding:8px 0 4px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid ${C.line};border-radius:8px;border-collapse:separate;background:${C.panel};margin:0 0 12px">
+  <tr><td style="padding:12px 14px;border-bottom:1px solid ${C.line};background:${C.head};border-radius:8px 8px 0 0">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:${C.faint};text-transform:uppercase">Dani turnira</div>
+    <div style="font-size:17px;font-weight:700;color:${C.ink};margin-top:2px">${esc(tournament.name)}</div>
+  </td></tr>
+  <tr><td style="padding:4px 0">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${tournament.days
+      .map(
+        (d, i) => `<tr>
+      <td style="padding:8px 14px;border-top:${i ? `1px solid ${C.line}` : "0"};font-size:14px;font-weight:600;color:${C.ink}">${esc(d)}</td>
+    </tr>`,
+      )
+      .join("")}
+    </table>
+  </td></tr>
+</table>
+</td></tr>`;
+
+  const html = documentHtml({
+    subject,
+    title: "Unesi dostupnost za turnir",
+    subtitle: tournament.name,
+    intro: esc(intro),
+    body,
+    button: "Unesi dostupnost",
+    link,
+    note: "Dostupnost unosiš u aplikaciji KSKS Nominacije, pod Turnir dostupnost.",
+    logo,
+  });
+
+  return { subject, text, html };
+}

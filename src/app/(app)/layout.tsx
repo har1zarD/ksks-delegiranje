@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getCurrentUser, type Role } from "@/lib/auth";
+import { hasOpenTournament } from "@/lib/data/tournaments";
 import { logout } from "@/app/prijava/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { InstallApp } from "@/components/install-app";
@@ -59,17 +60,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Sudije i pomoćne sudije vide tab samo dok admin drži otvoren unos dostupnosti za turnir */
+const AVAILABILITY: NavItem = { href: "/turnir-dostupnost", label: "Turnir dostupnost", short: "Turnir", icon: "availability", primary: true };
+
 async function UserNav() {
   const user = await getCurrentUser();
-  // Admin koji je i sudija / pomoćni sudija / komesar vidi i svoje nominacije (pod "Više" na mobitelu); Licence su uvijek zadnje
+  const availability = (user.isReferee || user.isTable) && (await hasOpenTournament());
+  // Admin koji je i sudija / pomoćni sudija / komesar vidi i svoje nominacije (pod "Više" na mobitelu); Licence pa Turnir na dnu
   const items: NavItem[] =
     user.role === "admin"
       ? [
           ...NAV.admin,
           ...(user.isReferee || user.isTable || user.isCommissioner ? [{ href: "/nominacije", label: "Moje nominacije", icon: "nominations" as const }] : []),
+          ...(availability ? [{ ...AVAILABILITY, primary: false }] : []),
           { href: "/admin/licence", label: "Licence", icon: "licenses" },
+          { href: "/admin/turnir", label: "Turnir", icon: "tournament" },
         ]
-      : // Komesar (uloga ili oznaka na profilu) na kraju vidi licence Omladinske lige KS, samo pregled
-        [...NAV[user.role], ...(user.role === "commissioner" || user.isCommissioner ? [{ href: "/licence", label: "Licence", icon: "licenses" as const }] : [])];
+      : // Turnir dostupnost ide odmah iza Odsustava (Naknade tada prelaze pod "Više");
+        // komesar (uloga ili oznaka na profilu) na kraju vidi licence Omladinske lige KS, samo pregled
+        [
+          ...NAV[user.role].flatMap((i) => (availability && i.href === "/odsustva" ? [i, AVAILABILITY] : [i])),
+          ...(user.role === "commissioner" || user.isCommissioner ? [{ href: "/licence", label: "Licence", icon: "licenses" as const }] : []),
+        ];
   return <AppNav items={items} user={user.fullName} roleLabel={ROLE_LABEL[user.role]} logout={logout} />;
 }

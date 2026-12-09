@@ -25,15 +25,18 @@ import {
   Radio,
   Images,
   ScrollText,
+  Medal,
+  CalendarClock,
 } from "lucide-react";
 import { Bone, Text } from "@/components/skeleton";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { cx, GUTTER } from "@/components/ui";
 
-export type NavIcon = "overview" | "matches" | "results" | "people" | "competitions" | "fees" | "registrations" | "nominations" | "absences" | "stats" | "licenses" | "live" | "social" | "bulletins";
+export type NavIcon = "overview" | "matches" | "results" | "people" | "competitions" | "fees" | "registrations" | "nominations" | "absences" | "stats" | "licenses" | "live" | "social" | "bulletins" | "tournament" | "availability";
 
 /** `primary` = ima mjesto u donjoj traci na mobitelu; ostale idu pod "Više" */
-export type NavItem = { href: string; label: string; icon: NavIcon; primary?: boolean };
+/** `short` = kraći natpis u donjoj traci na mobitelu */
+export type NavItem = { href: string; label: string; short?: string; icon: NavIcon; primary?: boolean };
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutGrid,
@@ -50,6 +53,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   live: Radio,
   social: Images,
   bulletins: ScrollText,
+  tournament: Medal,
+  availability: CalendarClock,
 };
 
 /** Najduži link koji odgovara putu je aktivan (/admin ne smije biti aktivan na /admin/utakmice) */
@@ -169,7 +174,7 @@ function BottomNav({ items, active, logout }: { items: NavItem[]; active?: strin
         <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${primary.length + (overflow ? 1 : 0)}, minmax(0, 1fr))` }}>
           {primary.map((item) => (
             <li key={item.href}>
-              <TabLink href={item.href} label={item.label} Icon={ICONS[item.icon]} active={item.href === active && !sheetOpen} compact={primary.length > 5} />
+              <TabLink href={item.href} label={item.short ?? item.label} Icon={ICONS[item.icon]} active={item.href === active && !sheetOpen} compact={primary.length > 5} />
             </li>
           ))}
           {overflow && (

@@ -64,7 +64,7 @@ export type Email = {
   subject: string;
   text: string;
   html?: string;
-  kind: "nomination" | "nomination_list" | "pending_reminder" | "cancellation" | "accepted" | "declined" | "password_reset" | "schedule_clubs" | "match_changed" | "absence";
+  kind: "nomination" | "nomination_list" | "pending_reminder" | "cancellation" | "accepted" | "declined" | "password_reset" | "schedule_clubs" | "match_changed" | "absence" | "tournament";
   profileId?: string;
   assignmentId?: string;
 };

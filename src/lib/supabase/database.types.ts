@@ -880,6 +880,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tournament_availability": {
+                  Row: {
+                    "available": boolean,"day": string,"from_time": string | null,"id": string,"profile_id": string,"to_time": string | null,"tournament_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "available": boolean,"day": string,"from_time"?: string | null,"id"?: string,"profile_id": string,"to_time"?: string | null,"tournament_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "available"?: boolean,"day"?: string,"from_time"?: string | null,"id"?: string,"profile_id"?: string,"to_time"?: string | null,"tournament_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_availability_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_availability_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tournaments": {
+                  Row: {
+                    "availability_open": boolean,"created_at": string,"days": string[],"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "availability_open"?: boolean,"created_at"?: string,"days": string[],"id"?: string,"name": string
+                  }
+                  Update: {
+                    "availability_open"?: boolean,"created_at"?: string,"days"?: string[],"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"unavailability": {
                   Row: {
                     "created_at": string,"ends_at": string,"id": string,"profile_id": string,"reason": string | null,"starts_at": string

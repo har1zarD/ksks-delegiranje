@@ -23,6 +23,7 @@ export const TAG = {
   payments: "payments", // kotizacije (fee_payments)
   licenses: "licenses", // licence igrača i službenih lica
   fiba: "fiba", // FIBA LiveStats: takmičenja i utakmice (fiba_competitions, fiba_games)
+  tournaments: "tournaments", // turniri i dostupnost sudija (tournaments, tournament_availability)
 } as const;
 
 /** Tag jedne utakmice: stranica utakmice, ekipa i bilten ne moraju padati kad se mijenja druga utakmica */
@@ -66,6 +67,8 @@ const WRITES = {
   licenses: [TAG.licenses],
   license_folders: [TAG.licenses],
   fiba_games: [TAG.fiba],
+  tournaments: [TAG.tournaments],
+  tournament_availability: [TAG.tournaments],
 } as const;
 
 type Table = keyof typeof WRITES;
