@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { Check, X } from "lucide-react";
 import { TimeField } from "@/components/date-picker";
 import { Button, cx } from "@/components/ui";
-import { formatDayHeading } from "@/lib/format";
+import { DateTile } from "@/components/match-line";
+import { formatDate, formatDayHeading } from "@/lib/format";
 import type { DayAvailability, Tournament } from "@/lib/data/tournaments";
 import { saveAvailability, type AvailabilityState } from "./actions";
 
@@ -31,7 +32,13 @@ export function AvailabilityForm({ tournament, mine }: { tournament: Tournament;
           return (
             <li key={day} className="flex flex-col gap-3 px-4 py-4 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[16px] font-semibold">{formatDayHeading(day)}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <DateTile iso={`${day}T12:00:00Z`} hideTime />
+                  <div className="min-w-0">
+                    <div className="text-[17px] font-semibold leading-tight">{formatDayHeading(day)}</div>
+                    <div className="mt-0.5 text-[13px] text-fg-muted">{formatDate(day)}</div>
+                  </div>
+                </div>
                 <div role="radiogroup" aria-label={`Dostupnost, ${formatDayHeading(day)}`} className="inline-flex gap-0.5 rounded-lg bg-track p-[3px]">
                   {(
                     [

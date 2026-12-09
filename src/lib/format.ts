@@ -92,12 +92,14 @@ export function formatDayMonth(iso: string) {
   const { d, m } = parts(isoToSarajevo(iso).date);
   return `${d}. ${m}.`;
 }
-const dayHeading = new Intl.DateTimeFormat("bs-BA", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-
-/** "Subota, 24. oktobar" iz "2026-10-24" (naslov dana u rasporedu) */
+/**
+ * "Subota, 24. oktobar" iz "2026-10-24" (naslov dana u rasporedu). Bez Intl: browser često nema bosanski
+ * lokal ("M10 24, Sat"), a isti tekst mora izaći i na serveru i u klijentskoj komponenti.
+ */
 export function formatDayHeading(day: string) {
-  const s = dayHeading.format(new Date(`${day}T12:00:00Z`));
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  const { d, m, weekday } = parts(day);
+  const name = WEEKDAYS_LONG[weekday];
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${d}. ${MONTHS[m - 1]}`;
 }
 
 /** "KK IUS-Famos" → "kk-ius-famos" (ime fajla bez dijakritika) */
