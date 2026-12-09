@@ -38,10 +38,11 @@ async function Tournaments() {
           <SectionTitle icon={<CalendarClock />}>
             <span className="truncate">{tournament.name}</span>
           </SectionTitle>
-          <p className="-mt-1 mb-3 text-[14px] text-fg-muted">
+          <p className="-mt-1 mb-4 text-[14px] text-fg-muted">
             {tournament.days.length === 1 ? formatDate(tournament.days[0]) : `${formatDate(tournament.days[0])} – ${formatDate(tournament.days.at(-1)!)}`}
             {" · "}
-            {mine.length === 0 ? "još nisi unio dostupnost" : `uneseno ${mine.length} od ${tournament.days.length} dana`}
+            {tournament.days.length} {tournament.days.length === 1 ? "dan" : "dana"}
+            {mine.length === 0 && " · još nisi unio dostupnost"}
           </p>
           <AvailabilityForm tournament={tournament} mine={mine} />
         </section>

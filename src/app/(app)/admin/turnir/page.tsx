@@ -1,11 +1,12 @@
 import { Medal } from "lucide-react";
 import { Suspense } from "react";
 import { getTournamentsOverview, type DayAvailability, type Tournament, type TournamentOfficial } from "@/lib/data/tournaments";
-import { formatDate, todayISO, WEEKDAYS } from "@/lib/format";
+import { formatDate, todayISO } from "@/lib/format";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ButtonSkeleton, FieldSkeleton, Skeleton, Text, times } from "@/components/skeleton";
 import { Button, CARD, cx, PageHeader, SectionTitle, Status } from "@/components/ui";
 import { deleteTournament, setAvailabilityOpen } from "./actions";
+import { AvailabilityTable } from "./availability-table";
 import { EditTournament, TournamentForm } from "./tournament-form";
 import { TournamentPing } from "./tournament-ping";
 
@@ -50,24 +51,9 @@ async function Overview() {
 
 const roleOf = (p: TournamentOfficial) => [p.is_referee && "Sudija", p.is_table && "Pomoćni sudija"].filter(Boolean).join(" · ");
 
-/** "sub 12. 12." iz "2026-12-12" */
-function dayShort(day: string) {
-  const [y, m, d] = day.split("-").map(Number);
-  return { weekday: WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], date: `${d}. ${m}.` };
-}
-
 function TournamentCard({ tournament: t, availability, officials, today }: { tournament: Tournament; availability: DayAvailability[]; officials: TournamentOfficial[]; today: string }) {
-  const byPerson = new Map<string, Map<string, DayAvailability>>();
-  for (const a of availability) {
-    const m = byPerson.get(a.profile_id) ?? new Map<string, DayAvailability>();
-    m.set(a.day, a);
-    byPerson.set(a.profile_id, m);
-  }
-  const responded = officials.filter((p) => byPerson.has(p.id)).length;
-  const groups = [
-    { title: "Sudije", people: officials.filter((p) => p.is_referee) },
-    { title: "Pomoćne sudije", people: officials.filter((p) => p.is_table && !p.is_referee) },
-  ].filter((g) => g.people.length > 0);
+  const entered = new Set(availability.map((a) => a.profile_id));
+  const responded = officials.filter((p) => entered.has(p.id)).length;
   const range = t.days.length === 1 ? formatDate(t.days[0]) : `${formatDate(t.days[0])} – ${formatDate(t.days.at(-1)!)}`;
 
   return (
@@ -95,7 +81,7 @@ function TournamentCard({ tournament: t, availability, officials, today }: { tou
         <TournamentPing
           tournamentId={t.id}
           open={t.availability_open}
-          people={officials.map((p) => ({ id: p.id, name: p.full_name, role: roleOf(p), responded: byPerson.has(p.id) }))}
+          people={officials.map((p) => ({ id: p.id, name: p.full_name, role: roleOf(p), responded: entered.has(p.id) }))}
         />
         <EditTournament tournament={t} today={today} />
         <form action={deleteTournament} className="ml-auto">
@@ -106,63 +92,9 @@ function TournamentCard({ tournament: t, availability, officials, today }: { tou
         </form>
       </div>
 
-      <div className={cx(CARD, "overflow-x-auto")}>
-        <table className="w-full border-collapse text-left text-[14px]">
-          <thead>
-            <tr className="border-b border-line bg-panel-2">
-              <th scope="col" className="sticky left-0 z-10 min-w-44 bg-panel-2 px-4 py-2.5 text-[13px] font-medium text-fg-muted sm:px-6">
-                Ime
-              </th>
-              {t.days.map((d) => {
-                const { weekday, date } = dayShort(d);
-                const count = availability.filter((a) => a.day === d && a.available).length;
-                return (
-                  <th key={d} scope="col" className="min-w-28 whitespace-nowrap px-3 py-2.5 text-center">
-                    <span className="block text-[12px] font-medium uppercase text-fg-muted">{weekday}</span>
-                    <span className="block text-[15px] font-semibold">{date}</span>
-                    <span className="block text-[12px] font-medium text-mint">{count} dostupno</span>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          {groups.map((g) => (
-            <tbody key={g.title}>
-              <tr className="border-b border-line">
-                <th scope="colgroup" colSpan={t.days.length + 1} className="sticky left-0 bg-panel px-4 pb-1.5 pt-4 text-[12px] font-bold uppercase tracking-[0.06em] text-fg-faint sm:px-6">
-                  {g.title} ({g.people.length})
-                </th>
-              </tr>
-              {g.people.map((p) => {
-                const mine = byPerson.get(p.id);
-                return (
-                  <tr key={p.id} className="border-b border-line last:border-b-0">
-                    <th scope="row" className="sticky left-0 z-10 bg-panel px-4 py-2.5 font-medium sm:px-6">
-                      <span className="block max-w-56 truncate">{p.full_name}</span>
-                      {p.is_referee && p.is_table && <span className="block text-[12px] font-normal text-fg-muted">i pomoćni sudija</span>}
-                    </th>
-                    {t.days.map((d) => (
-                      <td key={d} className="px-2 py-1.5 text-center">
-                        <Cell a={mine?.get(d)} />
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          ))}
-        </table>
-      </div>
+      <AvailabilityTable days={t.days} officials={officials} availability={availability} />
     </section>
   );
-}
-
-/** Jedan dan jedne osobe: bez unosa, nije dostupan, cijeli dan ili od kad do kad */
-function Cell({ a }: { a?: DayAvailability }) {
-  if (!a) return <span className="text-fg-faint">—</span>;
-  if (!a.available) return <span className="inline-block rounded-md bg-crest/[0.08] px-2 py-1 text-[13px] font-semibold text-crest">Nije</span>;
-  const label = a.from && a.to ? `${a.from}–${a.to}` : a.from ? `od ${a.from}` : a.to ? `do ${a.to}` : "Cijeli dan";
-  return <span className="tabular inline-block whitespace-nowrap rounded-md bg-mint/[0.12] px-2 py-1 text-[13px] font-semibold text-mint">{label}</span>;
 }
 
 function TournamentSkeleton() {
