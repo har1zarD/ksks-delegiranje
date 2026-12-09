@@ -15,7 +15,7 @@ export default function TournamentAvailabilityPage() {
       <PageHeader
         icon={<CalendarClock />}
         title="Turnir dostupnost"
-        subtitle="Za svaki dan turnira označi da li si dostupan i od kad do kad. Bez vremena znači cijeli dan. Izmjene možeš sačuvati dok je unos otvoren."
+        subtitle="Za svaki dan turnira označi da li si dostupan, cijeli dan ili u određenoj satnici od kad do kad. Izmjene možeš sačuvati dok je unos otvoren."
       />
       <Suspense fallback={<AvailabilitySkeleton />}>
         <Tournaments />

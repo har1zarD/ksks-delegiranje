@@ -9,8 +9,8 @@ export type AvailabilityState = { error?: string; ok?: number };
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
- * Dostupnost za dane otvorenog turnira. Po danu: d_<dan> = "1" (dostupan) / "0" (nije), uz dostupan
- * od_<dan> i do_<dan> (prazno = od početka / do kraja dana). Dan bez izbora se ne mijenja.
+ * Dostupnost za dane otvorenog turnira. Po danu: d_<dan> = "1" (dostupan) / "0" (nije). Dostupan cijeli dan
+ * šalje bez vremena; s određenom satnicom od_<dan> i do_<dan> (prazno = od početka / do kraja dana). Dan bez izbora se ne mijenja.
  */
 export async function saveAvailability(prev: AvailabilityState, formData: FormData): Promise<AvailabilityState> {
   const user = await getCurrentUser();

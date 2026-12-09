@@ -8,12 +8,16 @@ import { formatDayHeading } from "@/lib/format";
 import type { DayAvailability, Tournament } from "@/lib/data/tournaments";
 import { saveAvailability, type AvailabilityState } from "./actions";
 
-/** Za svaki dan turnira: dostupan / nisam dostupan, uz dostupan od kad do kad (prazno = cijeli dan) */
+/** Za svaki dan turnira: dostupan / nisam dostupan; dostupan cijeli dan ili u određenoj satnici (od kad do kad) */
 export function AvailabilityForm({ tournament, mine }: { tournament: Tournament; mine: DayAvailability[] }) {
   const [state, action, pending] = useActionState<AvailabilityState, FormData>(saveAvailability, {});
   const saved = new Map(mine.map((a) => [a.day, a]));
   const [choice, setChoice] = useState<Record<string, "1" | "0" | undefined>>(() =>
     Object.fromEntries(tournament.days.map((d) => [d, saved.has(d) ? (saved.get(d)!.available ? "1" : "0") : undefined])),
+  );
+  // Dostupan: cijeli dan ili određena satnica (od–do); sačuvano vrijeme otvara satnicu
+  const [hours, setHours] = useState<Record<string, "dan" | "sati">>(() =>
+    Object.fromEntries(tournament.days.map((d) => [d, saved.get(d)?.from || saved.get(d)?.to ? "sati" : "dan"])),
   );
   const [dirty, setDirty] = useState(false);
 
@@ -54,9 +58,33 @@ export function AvailabilityForm({ tournament, mine }: { tournament: Tournament;
                 </div>
               </div>
               {c === "1" && (
-                <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-                  <TimeField label="Od" name={`od_${day}`} step={900} defaultValue={a?.from ?? ""} placeholder="Od početka" hint="Prazno = od početka dana" onChange={() => setDirty(true)} />
-                  <TimeField label="Do" name={`do_${day}`} step={900} defaultValue={a?.to ?? ""} placeholder="Do kraja" hint="Prazno = do kraja dana" onChange={() => setDirty(true)} />
+                <div className="flex flex-col gap-3">
+                  <div role="radiogroup" aria-label={`Satnica, ${formatDayHeading(day)}`} className="flex flex-wrap gap-x-5 gap-y-2">
+                    {(
+                      [
+                        { value: "dan", label: "Cijeli dan" },
+                        { value: "sati", label: "Određena satnica" },
+                      ] as const
+                    ).map((o) => (
+                      <label key={o.value} className="flex cursor-pointer items-center gap-2 text-[15px]">
+                        <input
+                          type="radio"
+                          name={`t_${day}`}
+                          value={o.value}
+                          checked={hours[day] === o.value}
+                          onChange={() => setHours((p) => ({ ...p, [day]: o.value }))}
+                          className="size-[18px] shrink-0 accent-[var(--brand)]"
+                        />
+                        {o.label}
+                      </label>
+                    ))}
+                  </div>
+                  {hours[day] === "sati" && (
+                    <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+                      <TimeField label="Od" name={`od_${day}`} step={900} defaultValue={a?.from ?? ""} placeholder="Npr. 09:00" hint="Prazno = od početka dana" onChange={() => setDirty(true)} />
+                      <TimeField label="Do" name={`do_${day}`} step={900} defaultValue={a?.to ?? ""} placeholder="Npr. 17:00" hint="Prazno = do kraja dana" onChange={() => setDirty(true)} />
+                    </div>
+                  )}
                 </div>
               )}
             </li>
