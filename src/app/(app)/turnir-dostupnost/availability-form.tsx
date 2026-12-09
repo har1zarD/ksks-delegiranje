@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { Check, Clock, Sun, X } from "lucide-react";
 import { TimeField } from "@/components/date-picker";
 import { Button, cx } from "@/components/ui";
@@ -49,7 +49,18 @@ export function AvailabilityForm({ tournament, mine }: { tournament: Tournament;
   const marked = tournament.days.filter((d) => choice[d]).length;
 
   return (
-    <form action={action} onChange={() => setDirty(true)} onSubmit={() => setDirty(false)} className="flex flex-col gap-3">
+    <form
+      // onSubmit umjesto action={...}: React nakon form akcije resetuje formu, pa bi radio izbori u DOM-u
+      // pali na početno stanje dok ekran (state) i dalje pokazuje izbor, i sljedeće čuvanje ne bi poslalo nijedan dan
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        setDirty(false);
+        startTransition(() => action(data));
+      }}
+      onChange={() => setDirty(true)}
+      className="flex flex-col gap-3"
+    >
       <input type="hidden" name="tournament" value={tournament.id} />
       <ul className="flex flex-col gap-3">
         {tournament.days.map((day) => {
