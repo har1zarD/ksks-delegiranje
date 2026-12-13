@@ -64,21 +64,30 @@ async function loadStandings(
     ]);
     carryOver = { parentTeams: rows(pt), parentMatches: rows(pm) };
   }
-  // Lige saveza (A2 jug, A1 žene): utakmice kojih nema u aplikaciji, a odigrane su po FIBA statistici, broje se u tabelu
+  const all = await withLeagueFiba(competition.id, teams, matches);
+  const logos = new Map(teams.map((team) => [team.id, team.club?.logo_url ?? null]));
+  return computeStandings(teams, all, { carryOver }).map((standing) => ({ ...standing, logoUrl: logos.get(standing.teamId) ?? null }));
+}
+
+/** Lige saveza (A2 jug, A1 žene): utakmice kojih nema u aplikaciji, a odigrane su po FIBA statistici, broje se u tabelu */
+async function withLeagueFiba(
+  competitionId: string,
+  teams: { id: string; name: string }[],
+  matches: Parameters<typeof computeStandings>[1],
+) {
   let all = matches;
-  if (hasLeagueFixtures(competition.id)) {
+  if (hasLeagueFixtures(competitionId)) {
     const teamId = new Map(teams.map((team) => [team.name, team.id]));
     const played = (await leagueFibaRows()).flatMap((r) => {
       const home = teamId.get(r.home);
       const away = teamId.get(r.away);
-      return r.competitionId === competition.id && home && away
+      return r.competitionId === competitionId && home && away
         ? [{ home_team_id: home, away_team_id: away, home_score: r.homeScore, away_score: r.awayScore, status: "finished", round: r.round, kind: "league" }]
         : [];
     });
     if (played.length) all = [...matches, ...played];
   }
-  const logos = new Map(teams.map((team) => [team.id, team.club?.logo_url ?? null]));
-  return computeStandings(teams, all, { carryOver }).map((standing) => ({ ...standing, logoUrl: logos.get(standing.teamId) ?? null }));
+  return all;
 }
 
 async function getParent(db: Db, parentId: string | null) {
@@ -211,10 +220,16 @@ async function socialTablesData() {
         db.from("teams").select("id, name, club:clubs!teams_club_id_fkey ( logo_url )").eq("competition_id", competition.id),
         db.from("matches").select(STANDING_MATCH_SELECT).eq("competition_id", competition.id),
       ]);
-      const standings = await loadStandings(db, competition, rows(teams), rows(matches));
+      const [standings, all] = await Promise.all([
+        loadStandings(db, competition, rows(teams), rows(matches)),
+        withLeagueFiba(competition.id, rows(teams), rows(matches)),
+      ]);
+      // Zadnje odigrano kolo (ekipa slobodna u kolu ili odgođena utakmica: broj utakmica ekipe nije broj kola); null = kola nisu upisana
+      const rounds = all.filter((m) => (m.kind ?? "league") === "league" && m.status === "finished" && m.round != null).map((m) => m.round!);
       return {
         id: competition.id,
         name: competition.short_name ?? competition.name,
+        round: rounds.length ? Math.max(...rounds) : null,
         standings: standings.map((s) => ({ teamId: s.teamId, name: s.name, logoUrl: s.logoUrl, played: s.played, won: s.won, lost: s.lost, pointsFor: s.pointsFor, pointsAgainst: s.pointsAgainst, diff: s.diff, points: s.points })),
       };
     }),

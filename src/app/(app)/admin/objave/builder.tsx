@@ -767,10 +767,10 @@ function PerPage({ value, onChange }: { value: number; onChange: (count: number)
 
 // ───────────────────────── Tabela ─────────────────────────
 
-/** Podnaslov tabele: takmičenje i broj odigranih kola (najviše odigranih utakmica neke ekipe) */
+/** Podnaslov tabele: takmičenje i zadnje odigrano kolo (bez brojeva kola: najviše odigranih utakmica neke ekipe) */
 function tableHeadline(table: SocialTable | undefined) {
   if (!table) return "";
-  const played = Math.max(0, ...table.standings.map((s) => s.played));
+  const played = table.round ?? Math.max(0, ...table.standings.map((s) => s.played));
   return played ? `${table.name} · nakon ${played}. kola` : table.name;
 }
 
