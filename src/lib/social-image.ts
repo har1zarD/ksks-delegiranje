@@ -1340,6 +1340,8 @@ export async function renderSocialImage(content: SocialContent, options: SocialO
 
     /** Igrač ima fotografiju za crtanje (izabran prikaz s fotografijom i fotografija je učitana) */
     const hasPhoto = (p: SocialStatPlayer) => Boolean(photos.get(p.id)?.cutout || photos.get(p.id)?.photo);
+    /** Fotografija se crta kao portret-kartica: izabrano "U okviru", ili izrezana ne postoji pa se crta obična s licence */
+    const inFrame = (p: SocialStatPlayer) => Boolean(!photos.get(p.id)?.cutout && photos.get(p.id)?.photo);
 
     /**
      * Fotografija u okviru (x, y, pw, ph). Izrezana: igrač stoji na dnu okvira, sa sjajem akcenta oko obrisa i blagim
@@ -1693,7 +1695,7 @@ export async function renderSocialImage(content: SocialContent, options: SocialO
         ctx.fillRect(0, contentTop - 20, w, stageH + 40);
         if (p.number) bigNumber(p.number, w * 0.68, contentTop + stageH * 0.4, stageH * 0.78, w * 0.62);
         const crestSize = Math.min(stageH * 0.42, w * 0.36);
-        const framed = content.photos === "frame";
+        const framed = inFrame(p);
         const fw = framed ? w * 0.42 : w * 0.6;
         if (portrait(p, w - margin - fw + (framed ? 0 : 30), contentTop + (framed ? stageH * 0.04 : 0), fw, framed ? stageH * 0.82 : stageH + 14)) {
           // Uz fotografiju grb ide manji, gore desno
@@ -1707,7 +1709,7 @@ export async function renderSocialImage(content: SocialContent, options: SocialO
         box(margin, ty - 72, 170, 40, theme.accent, 6);
         text(season ? "SEZONA" : "MVP", margin + 85, ty - 52, { size: 24, color: inkOn(theme.accent), max: 150, weight: 700, align: "center", face: "poster", spacing: 0.12 });
         ty += 8;
-        ty += nameBlock(p, margin, ty, hasPhoto(p) && content.photos === "frame" ? w - margin * 2 - fw - 16 : tw, nameSize);
+        ty += nameBlock(p, margin, ty, framed ? w - margin * 2 - fw - 16 : tw, nameSize);
         teamRow(p, margin, ty + 18, w * 0.5, story ? 24 : 21);
         shadowed(() => text(gameLine(p), margin, ty + 60, { size: story ? 22 : 19, color: theme.accent, max: w * 0.52, weight: 700, spacing: 0.06 }));
         const shooting = shootingLine(p);
@@ -1830,7 +1832,7 @@ export async function renderSocialImage(content: SocialContent, options: SocialO
       [...lineup].sort((a, b) => b.rank - a.rank).forEach(({ p, rank, cx, ph, labelY }) => {
         // Fotografije prelaze preko susjeda (prvi je naprijed), kao na plakatima najbolje petorke
         // Kartice "u okviru" se ne smiju preklapati, izrezane fotografije smiju
-        const framed = content.photos === "frame";
+        const framed = inFrame(p);
         const pw = step * (wide || framed ? (rank === 0 ? (framed ? 1.02 : 1.38) : framed ? 0.92 : 1.16) : rank === 0 ? 1.9 : 1.55);
         ctx.save();
         ctx.beginPath();
