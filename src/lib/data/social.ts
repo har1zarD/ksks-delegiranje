@@ -235,10 +235,22 @@ async function socialStatRows() {
   ]);
   if (games.length === 0) return { leagues: [], lines: [] };
   const ids = games.map((g) => g.id);
+  // PostgREST vraća najviše 1000 redova po upitu, pa se nastupi čitaju po stranicama
+  const PAGE = 1000;
+  const playerPage = (offset: number) => db.from("fiba_player_games")
+    .select("game_id, side, player_id, license_id, first_name, family_name, number, starter, seconds, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb, ast, stl, blk, tov, pf, eff, plus_minus")
+    .in("game_id", ids).gt("seconds", 0).order("game_id").order("side").order("player_id").range(offset, offset + PAGE - 1).then(rows);
+  const allPlayers = async () => {
+    const all = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const data = await playerPage(offset);
+      all.push(...data);
+      if (data.length < PAGE) break;
+    }
+    return all;
+  };
   const [players, linked] = await Promise.all([
-    db.from("fiba_player_games")
-      .select("game_id, side, player_id, license_id, first_name, family_name, number, starter, seconds, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb, ast, stl, blk, tov, pf, eff, plus_minus")
-      .in("game_id", ids).gt("seconds", 0).limit(5000).then(rows),
+    allPlayers(),
     db.from("matches").select("fiba_game_id, round").in("fiba_game_id", ids).then(rows),
   ]);
   const logos = new Map(teams.map((t) => [`${t.competition_id}|${t.name}`, t.club?.logo_url ?? null]));
