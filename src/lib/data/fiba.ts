@@ -1,10 +1,11 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getCurrentUser, requireRole } from "@/lib/auth";
 import { LIFE, TAG } from "@/lib/cache";
-import { fetchCompetitionFeed, fetchFibaGame, type FibaFeedGame, type FibaGame } from "@/lib/fiba";
+import { feedState, fetchCompetitionFeed, fetchFibaGame, fibaGameUrl, type FibaFeedGame, type FibaGame } from "@/lib/fiba";
 import { FIBA_CLUBS, fibaClubBase, fibaClubName } from "@/lib/fiba-clubs";
 import { seasonOf, seasonsOf } from "@/lib/fiba-stats";
 import { LEAGUE_FIBA_CATEGORIES } from "@/lib/league-fiba";
+import { computeStandings } from "@/lib/standings";
 import type { WidgetLeague } from "@/lib/widgets";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { row, rows } from "./db";
@@ -181,27 +182,128 @@ async function mergedGames() {
   return [...byId.values()].map((g) => ({ ...withClubLogos(g, logos), match: matchOf.get(g.id) ?? null }));
 }
 
+// ───────── Javni widget (bez prijave, vidi src/lib/widgets.ts) ─────────
+
+/** Ekipe našeg takmičenja: naziv i grb kluba */
+async function widgetTeamRows(competitionId: string) {
+  "use cache: remote";
+  cacheLife(LIFE.reference);
+  cacheTag(TAG.teams, TAG.clubs);
+  return rows(await createAdminClient().from("teams").select("id, name, club:clubs!teams_club_id_fkey ( logo_url )").eq("competition_id", competitionId));
+}
+
+/** Naše utakmice takmičenja (rezultat koji je upisao komesar ili savez, i registrovani, npr. 20:0) */
+async function widgetMatchRows(competitionId: string) {
+  "use cache: remote";
+  cacheLife(LIFE.live);
+  cacheTag(TAG.matches);
+  return rows(
+    await createAdminClient()
+      .from("matches")
+      .select("starts_at, status, kind, home_team_id, away_team_id, home_score, away_score, fiba_game_id")
+      .eq("competition_id", competitionId),
+  );
+}
+
+/** Prva riječ naziva kluba bez prefiksa i dijakritika: "UKK IUS FAMOS" i "KK IUS-Famos" → "ius", 'KK "TRAVNIK" TRAVNIK' → "travnik" */
+const teamWord = (name: string) => fibaClubBase(name.replace(/[đĐ]/g, "dj")).split(/[^a-z0-9]+/).find(Boolean) ?? "";
+
+export type WidgetTeam = { id: string; name: string; logo: string | null };
+
+export type WidgetGame = {
+  key: string;
+  startsAt: string | null;
+  state: FibaGame["state"];
+  home: WidgetTeam;
+  away: WidgetTeam;
+  homeScore: number | null;
+  awayScore: number | null;
+  /** Utakmica na FIBA LiveStats (box score); null = rezultat samo iz naše baze */
+  url: string | null;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Javni widget (bez prijave, vidi src/lib/widgets.ts): utakmice jedne seniorske lige u najnovijoj sezoni.
- * Samo ono što je i na FIBA LiveStats javno (termin, ekipe, grbovi, rezultat), bez naše utakmice i stream ključa.
+ * Rezultati i tabela jedne lige za widget. Ekipe su naše ekipe takmičenja (naš naziv i grb); FIBA utakmica ulazi samo
+ * ako su obje ekipe iz lige (FIBA 50201 miješa A1 s grupama A2 sjever i zapad, a ista ekipa ima više FIBA naziva).
+ * Rezultat iz naše baze ima prednost nad FIBA (registrovan rezultat), a naša utakmica s rezultatom koje nema na FIBA
+ * se dodaje. Tabela je computeStandings, ista kao na stranici Rezultati (FIBA pravila, međusobni omjer).
  */
-export async function getWidgetGames(category: WidgetLeague["category"]) {
-  const games = (await mergedGames()).filter((g) => g.category === category);
-  const season = seasonsOf(games)[0];
-  return games
-    .filter((g) => seasonOf(g.starts_at) === season)
-    .map((g) => ({
-      id: g.id,
-      starts_at: g.starts_at,
-      status: g.status,
-      live: g.live,
-      home_name: g.home_name,
-      away_name: g.away_name,
-      home_logo: g.home_logo,
-      away_logo: g.away_logo,
-      home_score: g.home_score,
-      away_score: g.away_score,
-    }));
+export async function getWidgetData(league: WidgetLeague) {
+  const [all, teamRows, matchRows] = await Promise.all([mergedGames(), widgetTeamRows(league.competitionId), widgetMatchRows(league.competitionId)]);
+  const teams = new Map(teamRows.map((t) => [t.id, { id: t.id, name: t.name, logo: t.club?.logo_url ?? null }]));
+  // Riječ koju dijele dvije naše ekipe se ne veže (null)
+  const byWord = new Map<string, string | null>();
+  for (const t of teamRows) {
+    const w = teamWord(t.name);
+    byWord.set(w, byWord.has(w) ? null : t.id);
+  }
+
+  const fiba = all.filter((g) => g.category === league.category);
+  const season = seasonsOf(fiba)[0];
+  const games: (WidgetGame & { fibaId: number | null; homeId: string; awayId: string })[] = [];
+  for (const g of fiba) {
+    if (seasonOf(g.starts_at) !== season) continue;
+    const homeId = byWord.get(teamWord(g.home_name));
+    const awayId = byWord.get(teamWord(g.away_name));
+    if (!homeId || !awayId || homeId === awayId) continue;
+    games.push({
+      key: `f${g.id}`,
+      fibaId: g.id,
+      homeId,
+      awayId,
+      startsAt: g.starts_at,
+      state: feedState(g.status, g.live, g.starts_at),
+      home: teams.get(homeId)!,
+      away: teams.get(awayId)!,
+      homeScore: g.home_score,
+      awayScore: g.away_score,
+      url: fibaGameUrl(g.id),
+    });
+  }
+
+  // Završene naše utakmice lige s rezultatom: ista FIBA utakmica (veza ili isti par ±3 dana) dobija naš rezultat, ostale se dodaju
+  for (const m of matchRows) {
+    if (m.kind !== "league" || m.status !== "finished" || m.home_score == null || m.away_score == null) continue;
+    if (!teams.has(m.home_team_id) || !teams.has(m.away_team_id)) continue;
+    const score = new Map([[m.home_team_id, m.home_score], [m.away_team_id, m.away_score]]);
+    const same = games.find(
+      (g) =>
+        (m.fiba_game_id != null && g.fibaId === m.fiba_game_id) ||
+        (score.has(g.homeId) && score.has(g.awayId) && g.startsAt != null && Math.abs(Date.parse(g.startsAt) - Date.parse(m.starts_at)) <= 3 * DAY_MS),
+    );
+    if (same) {
+      same.state = "finished";
+      same.homeScore = score.get(same.homeId)!;
+      same.awayScore = score.get(same.awayId)!;
+    } else {
+      games.push({
+        key: `m${m.home_team_id}${m.starts_at}`,
+        fibaId: null,
+        homeId: m.home_team_id,
+        awayId: m.away_team_id,
+        startsAt: m.starts_at,
+        state: "finished",
+        home: teams.get(m.home_team_id)!,
+        away: teams.get(m.away_team_id)!,
+        homeScore: m.home_score,
+        awayScore: m.away_score,
+        url: null,
+      });
+    }
+  }
+
+  const standings = computeStandings(
+    teamRows.map((t) => ({ id: t.id, name: t.name })),
+    games.map((g) => ({ home_team_id: g.homeId, away_team_id: g.awayId, home_score: g.homeScore, away_score: g.awayScore, status: g.state })),
+  ).map((r) => ({ ...r, logo: teams.get(r.teamId)?.logo ?? null }));
+
+  return {
+    teamCount: teamRows.length,
+    games: games.map((g): WidgetGame => ({ key: g.key, startsAt: g.startsAt, state: g.state, home: g.home, away: g.away, homeScore: g.homeScore, awayScore: g.awayScore, url: g.url })),
+    standings,
+  };
 }
 
 async function liveGame(matchId: number, startsAt: string | null) {

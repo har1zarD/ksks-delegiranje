@@ -1,29 +1,28 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { CodeXml, ExternalLink } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { CopyBlock } from "@/app/(app)/postavke/token-form";
 import { Skeleton, Text } from "@/components/skeleton";
-import { buttonClass, PageHeader, Panel, SectionTitle, Segment, Segments } from "@/components/ui";
+import { buttonClass, cx, PageHeader, Panel, SectionTitle, Segment, Segments } from "@/components/ui";
 import {
   SITE_URL,
+  WIDGET_ACCENTS,
+  WIDGET_DESIGNS,
   WIDGET_LEAGUES,
   WIDGET_THEMES,
   WIDGET_VIEWS,
   widgetEmbed,
+  widgetHeight,
   widgetLeague,
+  widgetOptions,
   widgetPath,
-  widgetTheme,
-  widgetView,
-  type WidgetTheme,
-  type WidgetView,
+  type WidgetOptions,
 } from "@/lib/widgets";
 
 export const metadata = { title: "Widgeti — KSKS" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-/** Visina iframe-a po prikazu (dva kola utakmica, odnosno tabela lige od 14 ekipa) */
-const HEIGHT: Record<WidgetView, number> = { rezultati: 720, raspored: 560, tabela: 640 };
 
 export default function WidgetsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -31,7 +30,7 @@ export default function WidgetsPage({ searchParams }: { searchParams: SearchPara
       <PageHeader
         icon={<CodeXml />}
         title="Widgeti"
-        subtitle="Rezultati, raspored i tabela liga za ugradnju na druge stranice (npr. portal BHbasket). Podaci s FIBA LiveStats, osvježavaju se sami."
+        subtitle="Rezultati i tabela liga za ugradnju na druge stranice (npr. portal BHbasket). Utakmice s FIBA LiveStats i iz naše baze, vezane za ekipe takmičenja; osvježavaju se same."
       />
       <Suspense fallback={<Skeleton className="flex flex-col gap-4"><Text w="w-72" /><Text w="w-96" /></Skeleton>}>
         <Widgets searchParams={searchParams} />
@@ -44,15 +43,15 @@ async function Widgets({ searchParams }: { searchParams: SearchParams }) {
   await requireRole("admin");
   const sp = await searchParams;
   const league = widgetLeague(typeof sp.liga === "string" ? sp.liga : undefined) ?? WIDGET_LEAGUES[0];
-  const view = widgetView(sp.prikaz);
-  const theme = widgetTheme(sp.tema);
-  const height = HEIGHT[view];
+  const o = widgetOptions(sp);
 
-  const href = (p: { liga?: string; prikaz?: WidgetView; tema?: WidgetTheme }) => {
-    const q = new URLSearchParams({ liga: p.liga ?? league.slug, prikaz: p.prikaz ?? view, tema: p.tema ?? theme });
-    return `/admin/widgeti?${q}`;
+  const href = (p: Partial<WidgetOptions> & { liga?: string }) => {
+    const { liga, ...rest } = p;
+    const n = { ...o, ...rest };
+    return `/admin/widgeti?${new URLSearchParams({ liga: liga ?? league.slug, prikaz: n.view, dizajn: n.design, tema: n.theme, boja: n.accent })}`;
   };
-  const path = widgetPath(league.slug, view, theme);
+  const path = widgetPath(league.slug, o);
+  const design = WIDGET_DESIGNS.find((d) => d.key === o.design)!;
 
   return (
     <div className="flex flex-col gap-10">
@@ -64,36 +63,59 @@ async function Widgets({ searchParams }: { searchParams: SearchParams }) {
             </Segment>
           ))}
         </Segments>
+        <Segments>
+          {WIDGET_DESIGNS.map((d) => (
+            <Segment key={d.key} href={href({ design: d.key })} active={d.key === o.design}>
+              {d.label}
+            </Segment>
+          ))}
+        </Segments>
         <div className="flex flex-wrap gap-3">
           <Segments>
             {WIDGET_VIEWS.map((v) => (
-              <Segment key={v.key} href={href({ prikaz: v.key })} active={v.key === view}>
+              <Segment key={v.key} href={href({ view: v.key })} active={v.key === o.view}>
                 {v.label}
               </Segment>
             ))}
           </Segments>
           <Segments>
             {WIDGET_THEMES.map((t) => (
-              <Segment key={t.key} href={href({ tema: t.key })} active={t.key === theme}>
+              <Segment key={t.key} href={href({ theme: t.key })} active={t.key === o.theme}>
                 {t.label}
               </Segment>
             ))}
           </Segments>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-medium text-fg-muted">Boja</span>
+          {WIDGET_ACCENTS.map((a) => (
+            <Link
+              key={a.key}
+              href={href({ accent: a.key })}
+              aria-current={a.key === o.accent ? "page" : undefined}
+              title={a.label}
+              className={cx("flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors", a.key === o.accent ? "border-fg text-fg" : "border-line text-fg-muted hover:border-line-hover")}
+            >
+              <span aria-hidden="true" className="size-3.5 rounded-full border border-line" style={{ background: a.color ?? "var(--brand)" }} />
+              {a.label}
+            </Link>
+          ))}
+        </div>
+        <p className="text-[13px] text-fg-muted">{design.hint}</p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      <div className={cx("grid gap-8", o.design !== "traka" && "lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]")}>
         <section>
           <SectionTitle>Pregled</SectionTitle>
-          <iframe key={path} src={path} title={`${league.name}, pregled widgeta`} height={height} className="w-full rounded-lg border border-line" />
+          <iframe key={path} src={path} title={`${league.name}, pregled widgeta`} height={widgetHeight(o)} className="w-full rounded-lg border border-line" />
         </section>
         <section className="flex flex-col gap-6">
           <div>
             <SectionTitle>Kod za ugradnju</SectionTitle>
             <p className="text-[14px] leading-relaxed text-fg-muted">
-              Zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Unutar widgeta se može prebaciti na rezultate, raspored i tabelu; ovdje izabrani prikaz je onaj koji se prvi otvara.
+              Zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Unutar widgeta se prebacuje između rezultata i tabele; ovdje izabrani prikaz se otvara prvi.
             </p>
-            <CopyBlock text={widgetEmbed(league, view, theme, height)} />
+            <CopyBlock text={widgetEmbed(league, o)} />
           </div>
           <div>
             <SectionTitle>Link</SectionTitle>
@@ -106,23 +128,52 @@ async function Widgets({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <section>
+        <SectionTitle count={WIDGET_DESIGNS.length}>Svi dizajni</SectionTitle>
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {WIDGET_DESIGNS.map((d) => {
+            const preview = { ...o, design: d.key };
+            return (
+              <div key={d.key} className={cx("flex flex-col gap-2", d.key === "traka" && "md:col-span-2 xl:col-span-3")}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[15px] font-semibold">{d.label}</h3>
+                  <Link href={href({ design: d.key })} className={buttonClass(d.key === o.design ? "primary" : "secondary", "h-8 text-[12px]")}>
+                    {d.key === o.design ? "Izabran" : "Izaberi"}
+                  </Link>
+                </div>
+                <p className="text-[13px] text-fg-muted">{d.hint}</p>
+                <iframe
+                  src={widgetPath(league.slug, preview)}
+                  title={`${league.name}, dizajn ${d.label}`}
+                  height={d.key === "traka" ? widgetHeight(preview) : 480}
+                  loading="lazy"
+                  className="w-full rounded-lg border border-line"
+                />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
         <SectionTitle>Za slanje</SectionTitle>
         <Panel className="p-4 sm:p-6">
-          <p className="text-[14px] leading-relaxed text-fg-muted">Poruka sa svim ligama (izabrana tema), spremna za kopiranje u mail ili WhatsApp.</p>
-          <CopyBlock text={message(theme)} />
+          <p className="text-[14px] leading-relaxed text-fg-muted">
+            Poruka sa svih pet liga u izabranom dizajnu ({design.label.toLowerCase()}), temi i boji, spremna za mail ili WhatsApp.
+          </p>
+          <CopyBlock text={message(o)} />
         </Panel>
       </section>
     </div>
   );
 }
 
-function message(theme: WidgetTheme) {
+function message(o: WidgetOptions) {
   const leagues = WIDGET_LEAGUES.map(
-    (l) => `${l.name}\n${widgetEmbed(l, "rezultati", theme, HEIGHT.rezultati)}\nTabela: ${SITE_URL}${widgetPath(l.slug, "tabela", theme)}`,
+    (l) => `${l.name}\n${widgetEmbed(l, { ...o, view: "rezultati" })}\nTabela: ${SITE_URL}${widgetPath(l.slug, { ...o, view: "tabela" })}`,
   ).join("\n\n");
   return `Poštovani,
 
-šaljemo widgete s rezultatima, rasporedom i tabelom liga. Kod (iframe) se zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Rezultati se osvježavaju sami, uključujući utakmice uživo (izvor: FIBA LiveStats). Unutar widgeta se bira prikaz: Rezultati, Raspored ili Tabela.
+šaljemo widgete s rezultatima i tabelom liga. Kod (iframe) se zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Rezultati se osvježavaju sami, uključujući utakmice uživo, a klik na utakmicu otvara statistiku na FIBA LiveStats. Unutar widgeta se bira prikaz: Rezultati ili Tabela.
 
 ${leagues}
 

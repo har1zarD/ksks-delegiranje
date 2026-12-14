@@ -1,19 +1,17 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Shield } from "lucide-react";
-import { getWidgetGames } from "@/lib/data/fiba";
-import { feedState, fibaGameUrl } from "@/lib/fiba";
-import { fibaStandings } from "@/lib/fiba-stats";
-import { dayKey, formatDayHeading, formatTime } from "@/lib/format";
+import { getWidgetData, type WidgetGame, type WidgetTeam } from "@/lib/data/fiba";
+import { dayKey, formatDayHeading, formatDayMonth, formatTime } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CompetitionLogo } from "@/components/competition-logo";
-import { cx, Status } from "@/components/ui";
-import { WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetPath, widgetTheme, widgetView, type WidgetView } from "@/lib/widgets";
+import { cx } from "@/components/ui";
+import { WIDGET_ACCENTS, WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetOptions, widgetPath, type WidgetLeague, type WidgetOptions } from "@/lib/widgets";
 
 // Javni widget za ugradnju (iframe) na druge stranice: bez prijave (proxy ga preskače), smije u iframe s bilo kog sajta
-// (frame-ancestors u next.config.ts). Podaci samo s FIBA LiveStats, koji je ionako javan.
+// (frame-ancestors u next.config.ts). Dizajni: lista, kartice, semafor, traka, minimal (vidi WIDGET_DESIGNS).
 
 type Props = { params: Promise<{ liga: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -24,203 +22,443 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 
 export default function WidgetPage(props: Props) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-panel" />}>
+    <Suspense fallback={<div className="min-h-dvh" />}>
       <Widget {...props} />
     </Suspense>
   );
 }
 
-type Games = Awaited<ReturnType<typeof getWidgetGames>>;
-type Game = Games[number];
+type Data = Awaited<ReturnType<typeof getWidgetData>>;
+type Standing = Data["standings"][number];
 
-const stateOf = (g: Game) => feedState(g.status, g.live, g.starts_at);
-const time = (g: Game) => (g.starts_at ? Date.parse(g.starts_at) : 0);
+const time = (g: WidgetGame) => (g.startsAt ? Date.parse(g.startsAt) : 0);
+/** Naziv bez oznake kluba ("KK Željo 1971" → "Željo 1971", "ŽKK Play Off" → "Play Off") */
+const short = (name: string) => name.replace(/^(KK|ŽKK|OKK|HKK|UKK|KŽK|ŽOKK)\s+/, "");
+const won = (g: WidgetGame, side: "home" | "away") =>
+  g.state === "finished" && g.homeScore != null && g.awayScore != null && (side === "home" ? g.homeScore > g.awayScore : g.awayScore > g.homeScore);
+const scored = (g: WidgetGame) => g.state !== "scheduled" && g.homeScore != null && g.awayScore != null;
 
 async function Widget({ params, searchParams }: Props) {
   const [{ liga }, sp] = await Promise.all([params, searchParams]);
   const league = widgetLeague(liga);
-  const view = widgetView(sp.prikaz);
-  const theme = widgetTheme(sp.tema);
-  const scheme = WIDGET_THEMES.find((t) => t.key === theme)!.scheme;
+  const o = widgetOptions(sp);
+  if (!league) return <p className="grid min-h-dvh place-items-center p-6 text-center text-[14px] text-fg-muted">Widget ne postoji.</p>;
 
-  if (!league) {
-    return (
-      <div style={{ colorScheme: scheme }} className="grid min-h-dvh place-items-center bg-panel p-6 text-center text-[14px] text-fg-muted">
-        Widget ne postoji.
-      </div>
-    );
-  }
+  const data = await getWidgetData(league);
+  // Dva kola (jedno kolo = pola ekipa lige), uživo uvijek
+  const perView = Math.max(4, 2 * Math.floor(data.teamCount / 2));
+  const live = data.games.filter((g) => g.state === "live").sort((a, b) => time(a) - time(b));
+  const finished = data.games.filter((g) => g.state === "finished").sort((a, b) => time(b) - time(a)).slice(0, perView);
+  const recent = [...live, ...finished];
 
-  const games = await getWidgetGames(league.category);
-  // Jedno kolo = pola ekipa lige; prikazuju se dva kola
-  const teams = new Set(games.flatMap((g) => [g.home_name, g.away_name])).size;
-  const perView = Math.max(4, 2 * Math.floor(teams / 2));
+  const accent = WIDGET_ACCENTS.find((a) => a.key === o.accent)!.color;
+  const style = {
+    colorScheme: o.design === "semafor" ? "dark" : WIDGET_THEMES.find((t) => t.key === o.theme)!.scheme,
+    "--wa": accent ?? "var(--brand)",
+    "--wa-ink": accent ? "#fff" : "var(--brand-ink)",
+  } as CSSProperties;
+
+  const empty = <Empty design={o.design}>Još nema odigranih utakmica.</Empty>;
+  const body =
+    o.view === "tabela"
+      ? data.standings.some((s) => s.played > 0) ? <Table design={o.design} rows={data.standings} /> : empty
+      : recent.length ? <Results design={o.design} games={recent} /> : empty;
 
   return (
-    <div style={{ colorScheme: scheme }} className="flex min-h-dvh flex-col bg-panel text-fg">
+    <div style={style} className={cx("flex min-h-dvh flex-col", SHELL[o.design])}>
       <AutoRefresh seconds={60} />
-      <header className="flex items-center gap-2.5 border-b border-line px-4 pb-3 pt-3.5">
-        <CompetitionLogo name={league.name} size={36} />
-        <h1 className="min-w-0 truncate text-[16px] font-semibold leading-tight tracking-[-0.02em]">{league.name}</h1>
-      </header>
-      <nav className="flex gap-0.5 border-b border-line bg-panel-2 p-1" aria-label="Prikaz">
-        {WIDGET_VIEWS.map((v) => (
-          <Link
-            key={v.key}
-            href={widgetPath(league.slug, v.key, theme)}
-            aria-current={v.key === view ? "page" : undefined}
-            className={cx(
-              "flex-1 rounded-md py-1.5 text-center text-[13px] font-semibold transition-colors",
-              v.key === view ? "bg-panel text-fg shadow-segment" : "text-fg-muted hover:text-fg",
-            )}
-          >
-            {v.label}
-          </Link>
-        ))}
-      </nav>
-      <main className="flex-1">
-        <Content view={view} games={games} perView={perView} />
-      </main>
-      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-[11px] text-fg-faint">
-        <span>Izvor: FIBA LiveStats</span>
-        <span className="font-medium">Košarkaški savez Kantona Sarajevo</span>
-      </footer>
+      <Header league={league} o={o} />
+      <main className="min-h-0 flex-1">{body}</main>
+      {o.design !== "traka" && <Footer design={o.design} />}
     </div>
   );
 }
 
-function Content({ view, games, perView }: { view: WidgetView; games: Games; perView: number }) {
-  if (view === "tabela") return <Table games={games} />;
+const SHELL: Record<WidgetOptions["design"], string> = {
+  lista: "bg-panel text-fg",
+  kartice: "bg-panel-2 text-fg",
+  semafor: "bg-[#0b0d12] text-white",
+  traka: "bg-panel text-fg",
+  minimal: "bg-panel text-fg",
+};
 
-  if (view === "raspored") {
-    const upcoming = games.filter((g) => stateOf(g) === "scheduled").sort((a, b) => time(a) - time(b)).slice(0, perView);
-    return upcoming.length ? <Days games={upcoming} /> : <Empty>Naredne utakmice još nisu objavljene.</Empty>;
-  }
+// ───────── Zaglavlje (naziv lige i prikaz) ─────────
 
-  const live = games.filter((g) => stateOf(g) === "live").sort((a, b) => time(a) - time(b));
-  const finished = games.filter((g) => stateOf(g) === "finished").sort((a, b) => time(b) - time(a)).slice(0, perView);
-  if (!live.length && !finished.length) return <Empty>Još nema odigranih utakmica.</Empty>;
+function Tabs({ league, o, className, item }: { league: WidgetLeague; o: WidgetOptions; className?: string; item: (active: boolean) => string }) {
   return (
-    <>
-      {live.length > 0 && <Days games={live} live />}
-      <Days games={finished} />
-    </>
+    <nav aria-label="Prikaz" className={className}>
+      {WIDGET_VIEWS.map((v) => (
+        <Link key={v.key} href={widgetPath(league.slug, { ...o, view: v.key })} aria-current={v.key === o.view ? "page" : undefined} className={item(v.key === o.view)}>
+          {v.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 py-10 text-center text-[14px] text-fg-muted">{children}</p>;
+function Header({ league, o }: { league: WidgetLeague; o: WidgetOptions }) {
+  switch (o.design) {
+    case "kartice":
+      return (
+        <header className="border-t-4 border-[var(--wa)] bg-panel px-4 pb-3 pt-3.5 shadow-panel">
+          <div className="flex items-center gap-3">
+            <CompetitionLogo name={league.name} size={44} />
+            <h1 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.02em]">{league.name}</h1>
+          </div>
+          <Tabs
+            league={league}
+            o={o}
+            className="mt-3 flex gap-1.5"
+            item={(active) => cx("rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors", active ? "bg-[var(--wa)] text-[var(--wa-ink)]" : "bg-panel-2 text-fg-muted hover:text-fg")}
+          />
+        </header>
+      );
+    case "semafor":
+      return (
+        <header className="relative border-b border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent px-4 pb-2.5 pt-3.5">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[var(--wa)]" />
+          <h1 className="truncate font-mono text-[15px] font-bold uppercase tracking-[0.14em]">{league.name}</h1>
+          <Tabs
+            league={league}
+            o={o}
+            className="mt-2 flex gap-4"
+            item={(active) => cx("border-b-2 pb-1 font-mono text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors", active ? "border-[var(--wa)] text-white" : "border-transparent text-white/50 hover:text-white/80")}
+          />
+        </header>
+      );
+    case "traka":
+      return (
+        <header className="flex items-center gap-2.5 border-b border-line px-3 py-2">
+          <CompetitionLogo name={league.name} size={24} />
+          <h1 className="min-w-0 truncate text-[13px] font-bold">{league.name}</h1>
+          <Tabs
+            league={league}
+            o={o}
+            className="ml-auto flex shrink-0 gap-0.5 rounded-md bg-panel-2 p-0.5"
+            item={(active) => cx("rounded px-2.5 py-1 text-[12px] font-semibold transition-colors", active ? "bg-[var(--wa)] text-[var(--wa-ink)]" : "text-fg-muted hover:text-fg")}
+          />
+        </header>
+      );
+    case "minimal":
+      return (
+        <header className="flex items-baseline justify-between gap-3 border-b border-line px-3 pb-2 pt-3">
+          <h1 className="min-w-0 truncate text-[14px] font-bold">{league.name}</h1>
+          <Tabs
+            league={league}
+            o={o}
+            className="flex shrink-0 gap-3"
+            item={(active) => cx("border-b-2 text-[12px] font-semibold transition-colors", active ? "border-[var(--wa)] text-fg" : "border-transparent text-fg-faint hover:text-fg-muted")}
+          />
+        </header>
+      );
+    default:
+      return (
+        <header className="border-b border-line">
+          <div className="flex items-center gap-2.5 px-4 pb-3 pt-3.5">
+            <CompetitionLogo name={league.name} size={36} />
+            <h1 className="min-w-0 truncate text-[16px] font-semibold leading-tight tracking-[-0.02em]">{league.name}</h1>
+          </div>
+          <Tabs
+            league={league}
+            o={o}
+            className="flex gap-0.5 bg-panel-2 p-1"
+            item={(active) => cx("flex-1 rounded-md py-1.5 text-center text-[13px] font-semibold transition-colors", active ? "bg-panel text-[var(--wa)] shadow-segment" : "text-fg-muted hover:text-fg")}
+          />
+        </header>
+      );
+  }
 }
 
-/** Utakmice po danu (sarajevsko vrijeme), redom kojim su date */
-function Days({ games, live }: { games: Games; live?: boolean }) {
-  const days = new Map<string, Games>();
+function Footer({ design }: { design: WidgetOptions["design"] }) {
+  return (
+    <footer className={cx("flex items-center justify-between gap-3 px-4 py-2.5 text-[11px]", design === "semafor" ? "border-t border-white/10 font-mono uppercase tracking-[0.08em] text-white/40" : "border-t border-line text-fg-faint")}>
+      <span>Izvor: FIBA LiveStats</span>
+      <span className="font-medium">KS Kantona Sarajevo</span>
+    </footer>
+  );
+}
+
+function Empty({ design, children }: { design: WidgetOptions["design"]; children: ReactNode }) {
+  return <p className={cx("px-4 py-10 text-center text-[14px]", design === "semafor" ? "font-mono text-white/50" : "text-fg-muted")}>{children}</p>;
+}
+
+// ───────── Zajednički dijelovi ─────────
+
+function Logo({ src, size }: { src: string | null; size: number }) {
+  return (
+    <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      {src ? <Image src={src} alt="" width={size} height={size} unoptimized className="size-full object-contain" /> : <Shield className="size-4/5 opacity-40" strokeWidth={1.5} />}
+    </span>
+  );
+}
+
+function Live({ className }: { className?: string }) {
+  return (
+    <span className={cx("inline-flex items-center gap-1.5 font-semibold uppercase tracking-[0.08em] text-crest", className)}>
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-crest opacity-60" />
+        <span className="relative inline-flex size-2 rounded-full bg-crest" />
+      </span>
+      Uživo
+    </span>
+  );
+}
+
+/** Link na box score (FIBA LiveStats) ili običan blok kad je rezultat samo iz naše baze */
+function GameLink({ game, className, children }: { game: WidgetGame; className?: string; children: ReactNode }) {
+  return game.url ? (
+    <a href={game.url} target="_blank" rel="noopener" title="Statistika utakmice (FIBA LiveStats)" className={className}>
+      {children}
+    </a>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+/** Utakmice po danu (sarajevsko vrijeme); uživo zasebno na vrhu */
+function byDay(games: WidgetGame[]) {
+  const days = new Map<string, WidgetGame[]>();
   for (const g of games) {
-    const day = g.starts_at ? dayKey(g.starts_at) : "";
+    const day = g.state === "live" ? "live" : g.startsAt ? dayKey(g.startsAt) : "";
     days.set(day, [...(days.get(day) ?? []), g]);
   }
-  return [...days].map(([day, list]) => (
-    <section key={`${live ? "live" : ""}${day}`}>
-      <h2 className="flex items-center gap-2 bg-panel-2 px-4 py-1.5 text-[12px] font-semibold text-fg-muted">
-        {live ? <Status tone="crest" pulse>Uživo</Status> : day ? formatDayHeading(day) : "Bez termina"}
-      </h2>
-      <ul className="divide-y divide-line">
-        {list.map((g) => (
-          <li key={g.id}>
-            <GameRow game={g} />
+  return [...days];
+}
+
+const dayLabel = (day: string) => (day === "live" ? "Uživo" : day ? formatDayHeading(day) : "Bez termina");
+
+// ───────── Rezultati ─────────
+
+function Results({ design, games }: { design: WidgetOptions["design"]; games: WidgetGame[] }) {
+  if (design === "traka") {
+    return (
+      <ul className="flex snap-x gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:thin]">
+        {games.map((g) => (
+          <li key={g.key} className="snap-start">
+            <GameLink game={g} className="flex w-[188px] flex-col gap-1.5 rounded-lg border border-line bg-panel px-3 py-2.5 transition-colors hover:border-[var(--wa)]">
+              <span className="text-[11px] font-semibold text-fg-faint">{g.state === "live" ? <Live /> : g.startsAt ? `${formatDayMonth(g.startsAt)} ${formatTime(g.startsAt)}` : ""}</span>
+              {(["home", "away"] as const).map((side) => (
+                <span key={side} className="flex items-center gap-2 text-[13px] leading-5">
+                  <Logo src={g[side].logo} size={20} />
+                  <span className={cx("min-w-0 flex-1 truncate", won(g, side) && "font-bold")}>{short(g[side].name)}</span>
+                  <span className={cx("scoreboard", won(g, side) ? "font-bold text-[var(--wa)]" : "text-fg-muted")}>{side === "home" ? g.homeScore : g.awayScore}</span>
+                </span>
+              ))}
+            </GameLink>
           </li>
         ))}
       </ul>
+    );
+  }
+
+  return byDay(games).map(([day, list]) => (
+    <section key={day} className={design === "kartice" ? "px-3 pt-3 last:pb-3" : undefined}>
+      <DayHeading design={design} day={day} />
+      {design === "kartice" ? (
+        <ul className="grid gap-2 min-[560px]:grid-cols-2">
+          {list.map((g) => (
+            <li key={g.key}>
+              <Card game={g} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className={design === "semafor" ? "divide-y divide-white/10" : "divide-y divide-line"}>
+          {list.map((g) => (
+            <li key={g.key}>{design === "semafor" ? <ScoreboardRow game={g} /> : design === "minimal" ? <MinimalRow game={g} /> : <ListRow game={g} />}</li>
+          ))}
+        </ul>
+      )}
     </section>
   ));
 }
 
-function GameRow({ game: g }: { game: Game }) {
-  const state = stateOf(g);
-  const scored = state !== "scheduled" && g.home_score != null && g.away_score != null;
-  const homeWon = state === "finished" && scored && g.home_score! > g.away_score!;
-  const awayWon = state === "finished" && scored && g.away_score! > g.home_score!;
+function DayHeading({ design, day }: { design: WidgetOptions["design"]; day: string }) {
+  const label = day === "live" ? <Live /> : dayLabel(day);
+  if (design === "kartice") return <h2 className="mb-2 px-1 text-[12px] font-bold uppercase tracking-[0.08em] text-fg-muted">{label}</h2>;
+  if (design === "semafor") return <h2 className="bg-white/[0.04] px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wa)]">{label}</h2>;
+  if (design === "minimal") return <h2 className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-faint">{label}</h2>;
+  return <h2 className="flex items-center gap-2 bg-panel-2 px-4 py-1.5 text-[12px] font-semibold text-fg-muted">{label}</h2>;
+}
+
+function ListRow({ game: g }: { game: WidgetGame }) {
   return (
-    <a href={fibaGameUrl(g.id)} target="_blank" rel="noopener" className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-panel-2" title="Statistika utakmice na FIBA LiveStats">
+    <GameLink game={g} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-panel-2">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Team name={g.home_name} logo={g.home_logo} strong={homeWon} />
-        <Team name={g.away_name} logo={g.away_logo} strong={awayWon} />
+        {(["home", "away"] as const).map((side) => (
+          <span key={side} className="flex min-w-0 items-center gap-2 text-[14px] leading-5">
+            <Logo src={g[side].logo} size={22} />
+            <span className={cx("truncate", won(g, side) && "font-semibold")} title={g[side].name}>{short(g[side].name)}</span>
+          </span>
+        ))}
       </div>
-      {scored ? (
-        <div className={cx("scoreboard flex shrink-0 flex-col items-end gap-1.5 text-[15px] leading-5", state === "live" && "text-crest")}>
-          <span className={cx(homeWon ? "font-bold" : "text-fg-muted")}>{g.home_score}</span>
-          <span className={cx(awayWon ? "font-bold" : "text-fg-muted")}>{g.away_score}</span>
+      {scored(g) && (
+        <div className={cx("scoreboard flex shrink-0 flex-col items-end gap-1.5 text-[15px] leading-5", g.state === "live" && "text-crest")}>
+          {(["home", "away"] as const).map((side) => (
+            <span key={side} className={cx("flex items-center gap-1.5", won(g, side) ? "font-bold" : g.state !== "live" && "text-fg-muted")}>
+              {side === "home" ? g.homeScore : g.awayScore}
+              <span aria-hidden="true" className={cx("size-0 border-y-[4px] border-r-[5px] border-y-transparent", won(g, side) ? "border-r-[var(--wa)]" : "border-r-transparent")} />
+            </span>
+          ))}
         </div>
-      ) : (
-        g.starts_at && <span className="scoreboard shrink-0 text-[14px] font-semibold text-fg-muted">{formatTime(g.starts_at)}</span>
       )}
-    </a>
+    </GameLink>
   );
 }
 
-function Team({ name, logo, strong }: { name: string; logo: string | null; strong?: boolean }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2 text-[14px] leading-5">
-      <Logo src={logo} />
-      <span className={cx("truncate", strong && "font-semibold")} title={name}>{name}</span>
+function Card({ game: g }: { game: WidgetGame }) {
+  const team = (side: "home" | "away") => (
+    <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
+      <Logo src={g[side].logo} size={44} />
+      <span className={cx("line-clamp-2 text-[13px] leading-tight", won(g, side) ? "font-bold" : "text-fg-muted")}>{short(g[side].name)}</span>
     </span>
   );
-}
-
-function Logo({ src }: { src: string | null }) {
   return (
-    <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center">
-      {src ? <Image src={src} alt="" width={20} height={20} unoptimized className="size-full object-contain" /> : <Shield className="size-4 text-fg-faint" strokeWidth={1.5} />}
-    </span>
+    <GameLink game={g} className="flex flex-col gap-2 rounded-xl border border-line bg-panel px-3 pb-3 pt-2.5 shadow-panel transition-colors hover:border-[var(--wa)]">
+      <span className="flex items-center justify-between text-[11px] font-semibold text-fg-faint">
+        {g.state === "live" ? <Live /> : <span>{g.startsAt ? formatTime(g.startsAt) : ""}</span>}
+        {g.state === "finished" && <span className="uppercase tracking-[0.08em]">Kraj</span>}
+      </span>
+      <span className="flex items-start gap-2">
+        {team("home")}
+        <span className={cx("scoreboard flex shrink-0 items-center gap-1.5 pt-2.5 text-[26px] font-bold leading-none tracking-[-0.03em]", g.state === "live" && "text-crest")}>
+          <span className={cx(!won(g, "home") && g.state === "finished" && "text-fg-faint")}>{g.homeScore ?? "–"}</span>
+          <span className="text-[18px] text-fg-faint">:</span>
+          <span className={cx(!won(g, "away") && g.state === "finished" && "text-fg-faint")}>{g.awayScore ?? "–"}</span>
+        </span>
+        {team("away")}
+      </span>
+    </GameLink>
   );
 }
 
-function Table({ games }: { games: Games }) {
-  const groups = fibaStandings(games.map((g) => ({ ...g, finished: stateOf(g) === "finished" })));
-  if (groups.length === 0) return <Empty>Još nema odigranih utakmica.</Empty>;
-  const logos: Record<string, string | null> = {};
-  for (const g of games) {
-    logos[g.home_name] ??= g.home_logo;
-    logos[g.away_name] ??= g.away_logo;
+function ScoreboardRow({ game: g }: { game: WidgetGame }) {
+  return (
+    <GameLink game={g} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.04]">
+      <span className="w-11 shrink-0 font-mono text-[11px] text-white/45">{g.state === "live" ? <Live className="text-[10px]" /> : g.startsAt ? formatTime(g.startsAt) : ""}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {(["home", "away"] as const).map((side) => (
+          <span key={side} className="flex min-w-0 items-center gap-2.5">
+            <Logo src={g[side].logo} size={22} />
+            <span className={cx("min-w-0 flex-1 truncate font-mono text-[13px] uppercase tracking-[0.04em]", won(g, side) ? "font-bold text-white" : "text-white/60")}>{short(g[side].name)}</span>
+            <span
+              className={cx(
+                "w-12 rounded bg-white/[0.06] py-0.5 text-center font-mono text-[18px] font-bold tabular-nums leading-6",
+                g.state === "live" ? "text-crest" : won(g, side) ? "text-[var(--wa)]" : "text-white/55",
+              )}
+            >
+              {(side === "home" ? g.homeScore : g.awayScore) ?? "–"}
+            </span>
+          </span>
+        ))}
+      </div>
+    </GameLink>
+  );
+}
+
+function MinimalRow({ game: g }: { game: WidgetGame }) {
+  return (
+    <GameLink game={g} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-1.5 text-[13px] transition-colors hover:bg-panel-2">
+      <span className={cx("truncate text-right", won(g, "home") ? "font-semibold" : "text-fg-muted")}>{short(g.home.name)}</span>
+      <span className={cx("scoreboard whitespace-nowrap px-1 text-center font-semibold", g.state === "live" && "text-crest")}>
+        {g.homeScore ?? "–"}:{g.awayScore ?? "–"}
+      </span>
+      <span className={cx("truncate", won(g, "away") ? "font-semibold" : "text-fg-muted")}>{short(g.away.name)}</span>
+    </GameLink>
+  );
+}
+
+// ───────── Tabela ─────────
+
+function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standing[] }) {
+  if (design === "traka") {
+    return (
+      <ol className="flex snap-x gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:thin]">
+        {rows.map((r, i) => (
+          <li key={r.teamId} className="flex w-[188px] shrink-0 snap-start items-center gap-2.5 rounded-lg border border-line bg-panel px-3 py-2.5">
+            <span className={cx("scoreboard w-6 shrink-0 text-[20px] font-bold", i < 4 ? "text-[var(--wa)]" : "text-fg-faint")}>{i + 1}</span>
+            <Logo src={r.logo} size={28} />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[13px] font-semibold">{short(r.name)}</span>
+              <span className="scoreboard text-[12px] text-fg-muted">{r.won}–{r.lost} · {r.points} b</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    );
   }
-  const th = "px-1.5 py-2 text-right text-[11px] font-semibold text-fg-faint";
-  const td = "scoreboard px-1.5 py-2 text-right text-[13px]";
+
+  if (design === "minimal") {
+    return (
+      <>
+        <ol className="py-1.5">
+          {rows.map((r, i) => (
+            <li key={r.teamId} className="flex items-center gap-2 px-3 py-1 text-[13px]">
+              <span className={cx("scoreboard w-5 text-right font-semibold", i < 4 ? "text-[var(--wa)]" : "text-fg-faint")}>{i + 1}.</span>
+              <span className="min-w-0 flex-1 truncate">{short(r.name)}</span>
+              <span className="scoreboard text-fg-muted">{r.won}–{r.lost}</span>
+              <span className="scoreboard w-7 text-right font-bold">{r.points}</span>
+            </li>
+          ))}
+        </ol>
+        <Note design={design} />
+      </>
+    );
+  }
+
+  const dark = design === "semafor";
+  const card = design === "kartice";
+  const th = cx("px-1.5 py-2 text-right text-[11px] font-semibold", dark ? "font-mono uppercase tracking-[0.08em] text-white/40" : "text-fg-faint");
+  const td = cx("scoreboard px-1.5 py-2 text-right", dark ? "font-mono text-[13px]" : "text-[13px]");
   return (
-    <>
-      {groups.map((rows, i) => (
-        <section key={i}>
-          {groups.length > 1 && <h2 className="bg-panel-2 px-4 py-1.5 text-[12px] font-semibold text-fg-muted">Grupa {i + 1}</h2>}
-          <table className="w-full border-collapse">
-            <thead className="border-b border-line">
-              <tr>
-                <th className={cx(th, "w-8 pl-4")}>#</th>
-                <th className={cx(th, "text-left")}>Ekipa</th>
-                <th className={th} title="Utakmice">U</th>
-                <th className={th} title="Pobjede">P</th>
-                <th className={th} title="Porazi">I</th>
-                <th className={th} title="Koš razlika">+/−</th>
-                <th className={cx(th, "pr-4")} title="Bodovi (pobjeda 2, poraz 1)">B</th>
+    <div className={card ? "p-3" : undefined}>
+      <div className={card ? "overflow-hidden rounded-xl border border-line bg-panel shadow-panel" : undefined}>
+        <table className="w-full border-collapse">
+          <thead className={dark ? "border-b border-white/10" : "border-b border-line"}>
+            <tr>
+              <th className={cx(th, "w-9 pl-4")}>#</th>
+              <th className={cx(th, "text-left")}>Ekipa</th>
+              <th className={th} title="Utakmice">U</th>
+              <th className={th} title="Pobjede">P</th>
+              <th className={th} title="Porazi">I</th>
+              <th className={th} title="Koš razlika">+/−</th>
+              <th className={cx(th, "pr-4")} title="Bodovi (pobjeda 2, poraz 1)">B</th>
+            </tr>
+          </thead>
+          <tbody className={dark ? "divide-y divide-white/10" : "divide-y divide-line"}>
+            {rows.map((r, i) => (
+              <tr key={r.teamId} className={cx(card && i < 4 && "bg-[color-mix(in_srgb,var(--wa)_6%,transparent)]")}>
+                <td className={cx(td, "relative pl-4 font-bold", i < 4 ? "text-[var(--wa)]" : dark ? "text-white/40" : "text-fg-faint")}>
+                  {i < 4 && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[var(--wa)]" />}
+                  {i + 1}
+                </td>
+                <td className="max-w-0 px-1.5 py-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Logo src={r.logo} size={card ? 26 : 20} />
+                    <span className={cx("truncate", dark ? "font-mono text-[13px] uppercase tracking-[0.04em]" : "text-[14px]", card && "font-semibold")} title={r.name}>
+                      {short(r.name)}
+                    </span>
+                  </span>
+                </td>
+                <td className={cx(td, dark ? "text-white/50" : "text-fg-muted")}>{r.played}</td>
+                <td className={td}>{r.won}</td>
+                <td className={td}>{r.lost}</td>
+                <td className={cx(td, dark ? "text-white/50" : "text-fg-muted")}>{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
+                <td className={cx(td, "pr-4 text-[14px] font-bold")}>{r.points}</td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {rows.map((r, rank) => (
-                <tr key={r.teamId}>
-                  <td className={cx(td, "pl-4 font-semibold text-fg-muted")}>{rank + 1}</td>
-                  <td className="max-w-0 px-1.5 py-2">
-                    <Team name={r.name} logo={logos[r.name] ?? null} />
-                  </td>
-                  <td className={cx(td, "text-fg-muted")}>{r.played}</td>
-                  <td className={td}>{r.won}</td>
-                  <td className={td}>{r.lost}</td>
-                  <td className={cx(td, "text-fg-muted")}>{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
-                  <td className={cx(td, "pr-4 font-bold")}>{r.points}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-      <p className="px-4 py-2.5 text-[11px] leading-relaxed text-fg-faint">Pobjeda 2 boda, poraz 1. Tabela je iz utakmica odigranih na FIBA LiveStats.</p>
-    </>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Note design={design} />
+    </div>
+  );
+}
+
+function Note({ design }: { design: WidgetOptions["design"] }) {
+  return (
+    <p className={cx("px-4 py-2.5 text-[11px] leading-relaxed", design === "semafor" ? "text-white/40" : "text-fg-faint", design === "kartice" && "px-1")}>
+      Pobjeda 2 boda, poraz 1. Kod istog broja bodova odlučuju međusobne utakmice.
+    </p>
   );
 }
