@@ -5,6 +5,7 @@ import {
   DEFAULT_OPTIONS,
   MAX_WIDTH,
   SITE_URL,
+  WIDE_DESIGNS,
   WIDGET_ACCENTS,
   WIDGET_DESIGNS,
   WIDGET_LEAGUES,
@@ -28,6 +29,7 @@ export function widgetHtml(initial: WidgetOptions, liga: string = WIDGET_LEAGUES
     accents: WIDGET_ACCENTS.map((a) => ({ key: a.key, label: a.label, color: a.color ?? "#18181b" })),
     heights: Object.fromEntries(WIDGET_DESIGNS.map((d) => [d.key, Object.fromEntries(WIDGET_VIEWS.map((v) => [v.key, widgetHeight({ design: d.key, view: v.key })]))])),
     maxWidth: MAX_WIDTH,
+    wide: WIDE_DESIGNS,
   };
   // JSON u <script>: bez "</" (ne zatvara skriptu)
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
@@ -204,7 +206,7 @@ function draw() {
     seg("Tema", D.themes, S.theme, { key: "theme", text: (x) => x.label }) +
     seg("Boja", D.accents, S.accent, { key: "accent", text: (x) => '<span class="dot" style="background:' + x.color + '"></span>' + x.label }) +
     '<p class="hint"><strong>' + design.label + ":</strong> " + esc(design.hint + " " + design.use) + "</p>";
-  $("live").classList.toggle("strip", S.design === "traka" || S.design === "kartice");
+  $("live").classList.toggle("strip", D.wide.includes(S.design));
   // Okvir pregleda je širok kao widget na portalu (najveća širina dizajna), ne kao kolona
   $("frame").style.width = "min(100%, " + (D.maxWidth[S.design] + 26) + "px)";
   $("frame").innerHTML = frame(S.liga, o);
@@ -212,7 +214,7 @@ function draw() {
   $("link").textContent = url(S.liga, o);
   $("gallery").innerHTML = D.designs.map((d) => {
     const g = { ...o, design: d.key };
-    return '<div class="item' + (d.key === "traka" || d.key === "kartice" ? " wide" : "") + '"><div class="head"><h3>' + d.label +
+    return '<div class="item' + (D.wide.includes(d.key) ? " wide" : "") + '"><div class="head"><h3>' + d.label +
       '</h3><button class="copy" type="button" data-set="design" data-value="' + d.key + '">' + (d.key === S.design ? "Izabran" : "Izaberi") +
       '</button></div><div class="hint">' + esc(d.hint) + '</div><div class="frame">' + frame(S.liga, g, 'loading="lazy"') + "</div></div>";
   }).join("");

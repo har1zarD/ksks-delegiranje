@@ -248,7 +248,7 @@ export async function widgetPdf(o: WidgetOptions) {
   w.h2("Dizajn (dizajn=)");
   w.text("Slike ispod su stvarni widgeti (A2 liga KSBiH jug, svijetla tema, boja grafit), u sva tri prikaza.", { size: 8.5 });
   for (const d of WIDGET_DESIGNS) {
-    const strip = d.key === "traka";
+    const strip = d.key === "traka" || d.key === "semafor-traka";
     const images = previews[d.key];
     const gapX = 10;
     const width = strip ? W : (W - 2 * gapX) / 3;

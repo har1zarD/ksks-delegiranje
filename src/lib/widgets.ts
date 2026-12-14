@@ -4,11 +4,11 @@
 // i zapad, a ista ekipa zna imati dva FIBA naziva ("Turbina" / "KK Turbina", "Drina Betin" / "Drina Princip").
 
 export const WIDGET_LEAGUES = [
-  { slug: "a1", category: "a1", name: "A1 liga KSBiH", competitionId: "a6358eb7-260f-48d4-95d2-7988b9bca13c" },
-  { slug: "a2-jug", category: "a2", name: "A2 liga KSBiH jug", competitionId: "d74bc0b4-99f1-4313-8c15-463f76d06764" },
-  { slug: "a1-zene", category: "a1_z", name: "A1 liga KSBiH — žene", competitionId: "443667aa-44cf-4c3c-9934-5b3d426c8de4" },
-  { slug: "premijer-liga", category: "plbih", name: "Premijer liga BiH", competitionId: "a8370412-e1dc-455e-8ee9-126ebdce01d6" },
-  { slug: "premijer-liga-zene", category: "plbih_z", name: "Premijer liga BiH — žene", competitionId: "f84eda48-7ea2-43c1-a347-824583d160ae" },
+  { slug: "a1", category: "a1", name: "A1 liga KSBiH", tag: "A1 liga", competitionId: "a6358eb7-260f-48d4-95d2-7988b9bca13c" },
+  { slug: "a2-jug", category: "a2", name: "A2 liga KSBiH jug", tag: "A2 liga jug", competitionId: "d74bc0b4-99f1-4313-8c15-463f76d06764" },
+  { slug: "a1-zene", category: "a1_z", name: "A1 liga KSBiH — žene", tag: "A1 liga žene", competitionId: "443667aa-44cf-4c3c-9934-5b3d426c8de4" },
+  { slug: "premijer-liga", category: "plbih", name: "Premijer liga BiH", tag: "Liga BiH", competitionId: "a8370412-e1dc-455e-8ee9-126ebdce01d6" },
+  { slug: "premijer-liga-zene", category: "plbih_z", name: "Premijer liga BiH — žene", tag: "Liga BiH žene", competitionId: "f84eda48-7ea2-43c1-a347-824583d160ae" },
 ] as const;
 
 export type WidgetLeague = (typeof WIDGET_LEAGUES)[number];
@@ -51,6 +51,18 @@ export const WIDGET_DESIGNS = [
     label: "Minimalni",
     hint: "Samo tekst, bez grbova. Najmanje mjesta, za usku bočnu traku.",
     use: "Širina 260–420 px. Samo tekst, najmanje prostora.",
+  },
+  {
+    key: "semafor-traka",
+    label: "Semafor traka",
+    hint: "Tamne kartice sa zlatnim naglaskom u jednom redu, sa strelicama: grb, oznaka ekipe (SLO, RAD…), rezultat, datum i „Detalji“. U stilu „Basket semafora“ na portalu.",
+    use: "Cijela širina stranice (do 1400 px), visina 270 px. Kartice se listaju strelicama ili prstom.",
+  },
+  {
+    key: "semafor-mreza",
+    label: "Semafor mreža",
+    hint: "Iste tamne kartice sa zlatnim naglaskom, složene u mrežu (koliko stane u širinu). Za stupac ili bočnu traku.",
+    use: "Širina 180–1200 px: u uskoj bočnoj traci jedna kolona, na širem mjestu više kolona.",
   },
 ] as const;
 
@@ -113,17 +125,33 @@ export function widgetPath(slug: string, options: Partial<WidgetOptions> = {}) {
 /** Visina iframe-a: dva kola utakmica, odnosno tabela lige od 14 ekipa */
 export function widgetHeight({ design, view }: Pick<WidgetOptions, "design" | "view">) {
   if (design === "traka") return 176;
-  const heights: Record<Exclude<WidgetDesign, "traka">, Record<WidgetView, number>> = {
+  if (design === "semafor-traka") return 270;
+  const heights: Record<Exclude<WidgetDesign, "traka" | "semafor-traka">, Record<WidgetView, number>> = {
     lista: { rezultati: 760, raspored: 760, tabela: 700 },
     kartice: { rezultati: 900, raspored: 900, tabela: 760 },
     semafor: { rezultati: 760, raspored: 760, tabela: 720 },
     minimal: { rezultati: 520, raspored: 520, tabela: 520 },
+    "semafor-mreza": { rezultati: 720, raspored: 720, tabela: 720 },
   };
   return heights[design][view];
 }
 
 /** Najveća širina widgeta u kodu za ugradnju (traka i kartice su šire) */
-export const MAX_WIDTH: Record<WidgetDesign, number> = { lista: 520, kartice: 760, semafor: 560, traka: 1200, minimal: 420 };
+export const MAX_WIDTH: Record<WidgetDesign, number> = {
+  lista: 520,
+  kartice: 760,
+  semafor: 560,
+  traka: 1200,
+  minimal: 420,
+  "semafor-traka": 1400,
+  "semafor-mreza": 1200,
+};
+
+/** Dizajni u kojima je widget širok (kartice u redu ili mreži): pregled i slike preko cijele širine */
+export const WIDE_DESIGNS: readonly WidgetDesign[] = ["kartice", "traka", "semafor-traka", "semafor-mreza"];
+
+/** Dizajni koji su uvijek tamni (tema se ne primjenjuje) */
+export const DARK_DESIGNS: readonly WidgetDesign[] = ["semafor", "semafor-traka", "semafor-mreza"];
 
 /** HTML za ugradnju (iframe), za portal koji ga zalijepi u članak ili bočnu traku */
 export function widgetEmbed(league: WidgetLeague, options: Partial<WidgetOptions> = {}) {

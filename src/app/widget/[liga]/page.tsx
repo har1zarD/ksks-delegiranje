@@ -5,11 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Shield } from "lucide-react";
 import { getWidgetData, type WidgetGame, type WidgetTeam } from "@/lib/data/fiba";
-import { dayKey, formatDayHeading, formatDayMonth, formatTime } from "@/lib/format";
+import { dayKey, formatDayHeading, formatDayMonth, formatTime, isoToSarajevo } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Scroller } from "./scroller";
 import { CompetitionLogo } from "@/components/competition-logo";
 import { cx } from "@/components/ui";
-import { WIDGET_ACCENTS, WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetOptions, widgetPath, type WidgetLeague, type WidgetOptions } from "@/lib/widgets";
+import { DARK_DESIGNS, WIDGET_ACCENTS, WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetOptions, widgetPath, type WidgetLeague, type WidgetOptions } from "@/lib/widgets";
 
 // Javni widget za ugradnju (iframe) na druge stranice: bez prijave (proxy ga preskače), smije u iframe s bilo kog sajta
 // (bez X-Frame-Options i frame-ancestors, pa i iz HTML vodiča otvorenog s diska). Dizajni: lista, kartice, semafor, traka, minimal (vidi WIDGET_DESIGNS).
@@ -89,21 +90,24 @@ async function CachedWidget({ slug, o }: { slug: string; o: WidgetOptions }) {
     .sort((a, b) => time(a) - time(b))
     .slice(0, perView);
 
-  const accent = WIDGET_ACCENTS.find((a) => a.key === o.accent)!.color;
-  const scheme = o.design === "semafor" ? "dark" : WIDGET_THEMES.find((t) => t.key === o.theme)!.scheme;
+  // Semafor traka/mreža: zlatni naglasak kao na portalu, osim kad je izabrana druga boja
+  const portal = o.design === "semafor-traka" || o.design === "semafor-mreza";
+  const accent = WIDGET_ACCENTS.find((a) => a.key === o.accent)!.color ?? (portal ? GOLD : null);
+  const scheme = DARK_DESIGNS.includes(o.design) ? "dark" : WIDGET_THEMES.find((t) => t.key === o.theme)!.scheme;
   const style = {
     "--wa": accent ?? "var(--brand)",
-    "--wa-ink": accent ? "#fff" : "var(--brand-ink)",
+    "--wa-ink": accent === GOLD ? "#1b1a17" : accent ? "#fff" : "var(--brand-ink)",
   } as CSSProperties;
+  const ctx: Ctx = { tag: league.tag, codes: teamCodes(data.standings.map((s) => s.name)) };
 
   const empty = <Empty design={o.design}>Još nema odigranih utakmica.</Empty>;
   const body =
     o.view === "tabela" ? (
-      data.standings.some((s) => s.played > 0) ? <Table design={o.design} rows={data.standings} /> : empty
+      data.standings.some((s) => s.played > 0) ? <Table design={o.design} rows={data.standings} ctx={ctx} /> : empty
     ) : o.view === "raspored" ? (
-      upcoming.length ? <Results design={o.design} games={upcoming} /> : <Empty design={o.design}>Naredne utakmice još nisu objavljene.</Empty>
+      upcoming.length ? <Results design={o.design} games={upcoming} ctx={ctx} /> : <Empty design={o.design}>Naredne utakmice još nisu objavljene.</Empty>
     ) : recent.length ? (
-      <Results design={o.design} games={recent} />
+      <Results design={o.design} games={recent} ctx={ctx} />
     ) : (
       empty
     );
@@ -115,7 +119,7 @@ async function CachedWidget({ slug, o }: { slug: string; o: WidgetOptions }) {
       <AutoRefresh seconds={live.length ? 60 : 300} />
       <Header league={league} o={o} />
       <main className="min-h-0 flex-1">{body}</main>
-      {o.design !== "traka" && <Footer design={o.design} />}
+      {o.design !== "traka" && o.design !== "semafor-traka" && <Footer design={o.design} />}
     </div>
   );
 }
@@ -126,6 +130,46 @@ const SHELL: Record<WidgetOptions["design"], string> = {
   semafor: "bg-[#0b0d12] text-white",
   traka: "bg-panel text-fg",
   minimal: "bg-panel text-fg",
+  "semafor-traka": "bg-[#1f1e1b] text-white",
+  "semafor-mreza": "bg-[#1f1e1b] text-white",
+};
+
+/** Zlatna boja naglaska semafora na portalu (Semafor traka/mreža, kad nije izabrana druga boja) */
+const GOLD = "#e3cb55";
+
+/** Kratka oznaka lige na kartici ("Liga BiH") i troslovne oznake ekipa po nazivu ("Sloboda Energoinvest" → "SLO") */
+type Ctx = { tag: string; codes: Record<string, string> };
+
+/**
+ * Troslovne oznake ekipa lige, jedinstvene: prva tri slova prve riječi bez oznake kluba i dijakritika ("Željo 1971" → ZEL,
+ * "G-Stars" → GST); ista oznaka za dvije ekipe → prvo slovo + dva slova druge riječi, pa redni broj.
+ */
+function teamCodes(names: string[]) {
+  const words = (n: string) =>
+    short(n).replace(/[đĐ]/g, "D").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ");
+  const first = (n: string) => {
+    const w = words(n);
+    return (w[0].length >= 3 ? w[0] : w.join("")).slice(0, 3);
+  };
+  const codes: Record<string, string> = {};
+  const used = new Set<string>();
+  const taken = new Map<string, number>();
+  for (const n of names) taken.set(first(n), (taken.get(first(n)) ?? 0) + 1);
+  for (const n of names) {
+    const w = words(n);
+    let code = first(n);
+    if ((taken.get(code) ?? 0) > 1 && w[1]) code = (w[0][0] + w[1].slice(0, 2)).slice(0, 3);
+    for (let i = 2; used.has(code); i++) code = `${code.slice(0, 2)}${i}`;
+    used.add(code);
+    codes[n] = code;
+  }
+  return codes;
+}
+
+/** "13. 12. 2026." */
+const fullDate = (iso: string) => {
+  const [y, m, d] = isoToSarajevo(iso).date.split("-").map(Number);
+  return `${d}. ${m}. ${y}.`;
 };
 
 // ───────── Zaglavlje (naziv lige i prikaz) ─────────
@@ -182,6 +226,28 @@ function Header({ league, o }: { league: WidgetLeague; o: WidgetOptions }) {
             o={o}
             className="ml-auto flex shrink-0 gap-0.5 rounded-md bg-panel-2 p-0.5"
             item={(active) => cx("rounded px-2.5 py-1 text-[12px] font-semibold transition-colors", active ? "bg-[var(--wa)] text-[var(--wa-ink)]" : "text-fg-muted hover:text-fg")}
+          />
+        </header>
+      );
+    case "semafor-traka":
+    case "semafor-mreza":
+      return (
+        <header className="px-4 pb-3 pt-4">
+          <div className="flex items-center gap-3">
+            <CompetitionLogo name={league.name} size={30} />
+            <h1 className="shrink-0 truncate text-[17px] font-extrabold uppercase tracking-[0.03em]">{league.name}</h1>
+            <span aria-hidden="true" className="h-[3px] min-w-6 flex-1 rounded-full bg-[var(--wa)]" />
+          </div>
+          <Tabs
+            league={league}
+            o={o}
+            className="mt-3 flex flex-wrap gap-2"
+            item={(active) =>
+              cx(
+                "rounded-full border-2 px-3.5 py-1 text-[13px] font-bold transition-colors",
+                active ? "border-[var(--wa)] bg-[var(--wa)] text-[var(--wa-ink)]" : "border-white/15 text-white/70 hover:border-white/40 hover:text-white",
+              )
+            }
           />
         </header>
       );
@@ -275,7 +341,31 @@ const dayLabel = (day: string) => (day === "live" ? "Uživo" : day ? formatDayHe
 
 // ───────── Rezultati ─────────
 
-function Results({ design, games }: { design: WidgetOptions["design"]; games: WidgetGame[] }) {
+function Results({ design, games, ctx }: { design: WidgetOptions["design"]; games: WidgetGame[]; ctx: Ctx }) {
+  if (design === "semafor-traka") {
+    return (
+      <div className="px-2 pb-3">
+        <Scroller arrowClass="rounded-sm bg-[#2c2b27] text-white/80 hover:text-white">
+          {games.map((g) => (
+            <li key={g.key} className="w-[172px] shrink-0 snap-start">
+              <PortalCard game={g} ctx={ctx} />
+            </li>
+          ))}
+        </Scroller>
+      </div>
+    );
+  }
+  if (design === "semafor-mreza") {
+    return (
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(172px,1fr))] gap-2 px-3 pb-3">
+        {games.map((g) => (
+          <li key={g.key}>
+            <PortalCard game={g} ctx={ctx} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   if (design === "traka") {
     return (
       <ul className="flex snap-x gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:thin]">
@@ -433,7 +523,20 @@ function MinimalRow({ game: g }: { game: WidgetGame }) {
 
 // ───────── Tabela ─────────
 
-function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standing[] }) {
+function Table({ design, rows, ctx }: { design: WidgetOptions["design"]; rows: Standing[]; ctx: Ctx }) {
+  if (design === "semafor-traka") {
+    return (
+      <div className="px-2 pb-3">
+        <Scroller arrowClass="rounded-sm bg-[#2c2b27] text-white/80 hover:text-white">
+          {rows.map((r, i) => (
+            <li key={r.teamId} className="w-[172px] shrink-0 snap-start">
+              <PortalStanding row={r} rank={i + 1} ctx={ctx} />
+            </li>
+          ))}
+        </Scroller>
+      </div>
+    );
+  }
   if (design === "traka") {
     return (
       <ol className="flex snap-x gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:thin]">
@@ -469,7 +572,8 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
     );
   }
 
-  const dark = design === "semafor";
+  const dark = design === "semafor" || design === "semafor-mreza";
+  const portal = design === "semafor-mreza";
   const card = design === "kartice";
   // Poravnanje odvojeno (text-left i text-right u istoj klasi: pobijedi onaj koji je kasnije u CSS-u)
   const thBase = cx("px-1.5 py-2 text-[11px] font-semibold", dark ? "font-mono uppercase tracking-[0.08em] text-white/40" : "text-fg-faint");
@@ -502,7 +606,7 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
                 <td className="overflow-hidden px-1.5 py-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <Logo src={r.logo} size={card ? 26 : 20} />
-                    <span className={cx("truncate", dark ? "font-mono text-[13px] uppercase tracking-[0.04em]" : "text-[14px]", card && "font-semibold")} title={r.name}>
+                    <span className={cx("truncate", portal ? "text-[14px] font-bold uppercase tracking-[0.02em]" : dark ? "font-mono text-[13px] uppercase tracking-[0.04em]" : "text-[14px]", card && "font-semibold")} title={r.name}>
                       {short(r.name)}
                     </span>
                   </span>
@@ -527,5 +631,63 @@ function Note({ design }: { design: WidgetOptions["design"] }) {
     <p className={cx("px-4 py-2.5 text-[11px] leading-relaxed", design === "semafor" ? "text-white/40" : "text-fg-faint", design === "kartice" && "px-1")}>
       Pobjeda 2 boda, poraz 1. Kod istog broja bodova odlučuju međusobne utakmice.
     </p>
+  );
+}
+
+// ───────── Semafor traka / mreža (tamne kartice sa zlatnim naglaskom, kao semafor na portalu) ─────────
+
+/** Kartica utakmice: liga i stanje, dvije uokvirene ekipe (grb, oznaka, rezultat), datum i "Detalji" (FIBA box score) */
+function PortalCard({ game: g, ctx }: { game: WidgetGame; ctx: Ctx }) {
+  const status =
+    g.state === "live" ? <Live className="text-[10.5px]" /> : g.state === "finished" ? "Kraj" : (kickoff(g) ?? "Sat naknadno");
+  const footer = g.state === "scheduled" ? [g.round ? `${g.round}. kolo` : null, g.hall].filter(Boolean).join(" · ") : null;
+  return (
+    <GameLink game={g} className="group flex h-full flex-col overflow-hidden rounded-[3px] bg-[#2c2b27] transition-colors hover:bg-[#33322d]">
+      <span className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[0.04em] text-white/90">
+        <span className="truncate">{ctx.tag}</span>
+        <span className="shrink-0">{status}</span>
+      </span>
+      <span className="flex flex-col gap-1.5 px-2.5 pb-2.5">
+        {(["home", "away"] as const).map((side) => (
+          <span key={side} className="flex items-center gap-2 border-[1.5px] border-white/85 px-2 py-[5px]" title={g[side].name}>
+            <Logo src={g[side].logo} size={22} />
+            <span className="min-w-0 flex-1 text-[17px] font-extrabold leading-6 tracking-[0.05em] text-[#c3cffc]">{ctx.codes[g[side].name] ?? short(g[side].name).slice(0, 3).toUpperCase()}</span>
+            {g.state !== "scheduled" && (
+              <span className={cx("text-[17px] font-extrabold tabular-nums leading-6", g.state === "live" ? "text-crest" : won(g, side) ? "text-white" : "text-white/70")}>
+                {side === "home" ? g.homeScore : g.awayScore}
+              </span>
+            )}
+          </span>
+        ))}
+      </span>
+      <span className="mt-auto flex items-center justify-between gap-2 bg-[#3b3a35] px-2.5 py-1.5 text-[11px] font-bold">
+        <span className="shrink-0">{g.startsAt ? fullDate(g.startsAt) : ""}</span>
+        {g.url ? (
+          <span className="shrink-0 uppercase tracking-[0.04em] group-hover:text-[var(--wa)]">Detalji ›</span>
+        ) : (
+          footer && <span className="truncate text-white/70">{footer}</span>
+        )}
+      </span>
+    </GameLink>
+  );
+}
+
+/** Kartica tabele u traci: mjesto i bodovi, ekipa (grb, oznaka, pobjede–porazi), puni naziv */
+function PortalStanding({ row: r, rank, ctx }: { row: Standing; rank: number; ctx: Ctx }) {
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-[3px] bg-[#2c2b27]">
+      <span className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[0.04em] text-white/90">
+        <span className={rank <= 4 ? "text-[var(--wa)]" : undefined}>{rank}. mjesto</span>
+        <span>{r.points} bod.</span>
+      </span>
+      <span className="px-2.5 pb-2.5">
+        <span className={cx("flex items-center gap-2 border-[1.5px] px-2 py-[5px]", rank <= 4 ? "border-[var(--wa)]" : "border-white/85")} title={r.name}>
+          <Logo src={r.logo} size={22} />
+          <span className="min-w-0 flex-1 text-[17px] font-extrabold leading-6 tracking-[0.05em] text-[#c3cffc]">{ctx.codes[r.name]}</span>
+          <span className="text-[15px] font-extrabold tabular-nums leading-6">{r.won}–{r.lost}</span>
+        </span>
+      </span>
+      <span className="mt-auto truncate bg-[#3b3a35] px-2.5 py-1.5 text-[11px] font-bold">{short(r.name)}</span>
+    </div>
   );
 }

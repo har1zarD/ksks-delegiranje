@@ -22,6 +22,8 @@ const SIZE = {
   semafor: [400, 640],
   traka: [960, 176],
   minimal: [360, 520],
+  "semafor-traka": [1200, 270],
+  "semafor-mreza": [760, 620],
 };
 const VIEWS = ["rezultati", "raspored", "tabela"];
 const shots = [
