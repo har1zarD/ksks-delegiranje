@@ -27,12 +27,13 @@ import {
   ScrollText,
   Medal,
   CalendarClock,
+  CodeXml,
 } from "lucide-react";
 import { Bone, Text } from "@/components/skeleton";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { cx, GUTTER } from "@/components/ui";
 
-export type NavIcon = "overview" | "matches" | "results" | "people" | "competitions" | "fees" | "registrations" | "nominations" | "absences" | "stats" | "licenses" | "live" | "social" | "bulletins" | "tournament" | "availability";
+export type NavIcon = "overview" | "matches" | "results" | "people" | "competitions" | "fees" | "registrations" | "nominations" | "absences" | "stats" | "licenses" | "live" | "social" | "bulletins" | "tournament" | "availability" | "widgets";
 
 /** `primary` = ima mjesto u donjoj traci na mobitelu; ostale idu pod "Više" */
 /** `short` = kraći natpis u donjoj traci na mobitelu */
@@ -55,6 +56,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   bulletins: ScrollText,
   tournament: Medal,
   availability: CalendarClock,
+  widgets: CodeXml,
 };
 
 /** Najduži link koji odgovara putu je aktivan (/admin ne smije biti aktivan na /admin/utakmice) */

@@ -3,7 +3,9 @@ import { getCurrentUser, requireRole } from "@/lib/auth";
 import { LIFE, TAG } from "@/lib/cache";
 import { fetchCompetitionFeed, fetchFibaGame, type FibaFeedGame, type FibaGame } from "@/lib/fiba";
 import { FIBA_CLUBS, fibaClubBase, fibaClubName } from "@/lib/fiba-clubs";
+import { seasonOf, seasonsOf } from "@/lib/fiba-stats";
 import { LEAGUE_FIBA_CATEGORIES } from "@/lib/league-fiba";
+import type { WidgetLeague } from "@/lib/widgets";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { row, rows } from "./db";
 
@@ -155,6 +157,10 @@ export async function getFibaCompetitions() {
  */
 export async function getFibaGames() {
   await getCurrentUser();
+  return mergedGames();
+}
+
+async function mergedGames() {
   const [feed, stored, linked, logos] = await Promise.all([feedGames(), storedGames(), linkedMatches(), clubLogos()]);
   const byId = new Map<number, FibaGameRow>(stored.map((g) => [g.id, g]));
   for (const g of feed) {
@@ -173,6 +179,29 @@ export async function getFibaGames() {
   }
   const matchOf = new Map(linked.map((m) => [m.fiba_game_id!, m]));
   return [...byId.values()].map((g) => ({ ...withClubLogos(g, logos), match: matchOf.get(g.id) ?? null }));
+}
+
+/**
+ * Javni widget (bez prijave, vidi src/lib/widgets.ts): utakmice jedne seniorske lige u najnovijoj sezoni.
+ * Samo ono što je i na FIBA LiveStats javno (termin, ekipe, grbovi, rezultat), bez naše utakmice i stream ključa.
+ */
+export async function getWidgetGames(category: WidgetLeague["category"]) {
+  const games = (await mergedGames()).filter((g) => g.category === category);
+  const season = seasonsOf(games)[0];
+  return games
+    .filter((g) => seasonOf(g.starts_at) === season)
+    .map((g) => ({
+      id: g.id,
+      starts_at: g.starts_at,
+      status: g.status,
+      live: g.live,
+      home_name: g.home_name,
+      away_name: g.away_name,
+      home_logo: g.home_logo,
+      away_logo: g.away_logo,
+      home_score: g.home_score,
+      away_score: g.away_score,
+    }));
 }
 
 async function liveGame(matchId: number, startsAt: string | null) {

@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 60 },
     agentUpgrade: "security",
   },
+  // Widgeti (/widget/<liga>) se ugrađuju kao iframe na tuđe stranice (npr. portal BHbasket)
+  async headers() {
+    return [{ source: "/widget/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] }];
+  },
   // Slike za objavu su prije bile pod Utakmicama
   async redirects() {
     return [{ source: "/admin/utakmice/objave", destination: "/admin/objave", permanent: true }];

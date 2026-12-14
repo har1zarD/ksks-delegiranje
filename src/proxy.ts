@@ -49,7 +49,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Sve osim statičkih datoteka, slika, MCP/cron (vlastiti token) i javnih OAuth endpointa (.well-known, registracija, token)
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|twitter-image|icons/|brand/|api/mcp|api/cron|api/oauth|api/well-known|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Sve osim statičkih datoteka, slika, MCP/cron (vlastiti token), javnih OAuth endpointa (.well-known, registracija, token)
+    // i javnih widgeta za ugradnju na druge stranice (/widget/<liga>)
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|twitter-image|icons/|brand/|api/mcp|api/cron|api/oauth|api/well-known|\\.well-known|widget/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
