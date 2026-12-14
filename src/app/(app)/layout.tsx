@@ -24,7 +24,6 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/fiba", label: "FIBA uživo", icon: "live" },
     { href: "/admin/naknade", label: "Naknade", icon: "fees" },
     { href: "/admin/objave", label: "Slike za objavu", icon: "social" },
-    { href: "/admin/widgeti", label: "Widgeti", icon: "widgets" },
     { href: "/admin/bilteni", label: "Bilteni", icon: "bulletins" },
     { href: "/admin/statistika", label: "Statistika", icon: "stats" },
     { href: "/admin/kotizacije", label: "Kotizacije", icon: "registrations" },
@@ -76,6 +75,7 @@ async function UserNav() {
           ...(availability ? [{ ...AVAILABILITY, primary: false }] : []),
           { href: "/admin/licence", label: "Licence", icon: "licenses" },
           { href: "/admin/turnir", label: "Turnir", icon: "tournament" },
+          { href: "/admin/widgeti", label: "Widgeti", icon: "widgets" },
         ]
       : // Turnir dostupnost ide odmah iza Odsustava (Naknade tada prelaze pod "Više");
         // komesar (uloga ili oznaka na profilu) na kraju vidi licence Omladinske lige KS, samo pregled
