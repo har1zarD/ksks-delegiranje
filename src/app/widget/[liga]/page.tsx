@@ -639,7 +639,8 @@ function Note({ design }: { design: WidgetOptions["design"] }) {
 /** Kartica utakmice: liga i stanje, dvije uokvirene ekipe (grb, oznaka, rezultat), datum i "Detalji" (FIBA box score) */
 function PortalCard({ game: g, ctx }: { game: WidgetGame; ctx: Ctx }) {
   const status =
-    g.state === "live" ? <Live className="text-[10.5px]" /> : g.state === "finished" ? "Kraj" : (kickoff(g) ?? "Sat naknadno");
+    // Sat koji još nije objavljen: zaglavlje ostaje kratko (naziv lige se ne odsijeca), kolo je u donjoj traci
+    g.state === "live" ? <Live className="text-[10.5px]" /> : g.state === "finished" ? "Kraj" : kickoff(g);
   const footer = g.state === "scheduled" ? [g.round ? `${g.round}. kolo` : null, g.hall].filter(Boolean).join(" · ") : null;
   return (
     <GameLink game={g} className="group flex h-full flex-col overflow-hidden rounded-[3px] bg-[#2c2b27] transition-colors hover:bg-[#33322d]">
