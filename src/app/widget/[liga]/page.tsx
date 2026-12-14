@@ -12,7 +12,7 @@ import { cx } from "@/components/ui";
 import { WIDGET_ACCENTS, WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetOptions, widgetPath, type WidgetLeague, type WidgetOptions } from "@/lib/widgets";
 
 // Javni widget za ugradnju (iframe) na druge stranice: bez prijave (proxy ga preskače), smije u iframe s bilo kog sajta
-// (frame-ancestors u next.config.ts). Dizajni: lista, kartice, semafor, traka, minimal (vidi WIDGET_DESIGNS).
+// (bez X-Frame-Options i frame-ancestors, pa i iz HTML vodiča otvorenog s diska). Dizajni: lista, kartice, semafor, traka, minimal (vidi WIDGET_DESIGNS).
 //
 // Opterećenje: posjetioci tuđeg portala ne smiju rušiti aplikaciju. Cijeli widget (podaci i render) je u kešu servera,
 // jedan zapis po ligi i opcijama (opcije su normalizovane, pa ih je konačno mnogo), isti za sve posjetioce. Posjetilac
@@ -48,6 +48,20 @@ const kickoff = (g: WidgetGame) => (g.startsAt && g.timeKnown ? formatTime(g.sta
 /** "3. kolo · Dvorana Mirza Delibašić · sat naknadno" (šta je poznato) */
 const metaOf = (g: WidgetGame) =>
   [g.round ? `${g.round}. kolo` : null, g.hall, g.state === "scheduled" && !g.timeKnown ? "sat naknadno" : null].filter(Boolean).join(" · ");
+/**
+ * Tema widgeta na :root. Boje aplikacije su light-dark() koje Tailwind (lightningcss) pri buildu pretvara u varijable
+ * --lightningcss-light / --lightningcss-dark, izračunate na :root: zato sam color-scheme (ili tema na omotaču) ne
+ * mijenja boje, nego se postavljaju te dvije varijable, kao u globals.css za data-theme. !important nadjačava temu
+ * aplikacije (data-theme) kad admin gleda pregled u istom browseru.
+ */
+function themeCss(scheme: string) {
+  const light = "--lightningcss-light:initial !important;--lightningcss-dark: !important";
+  const dark = "--lightningcss-light: !important;--lightningcss-dark:initial !important";
+  if (scheme === "dark") return `:root{color-scheme:dark !important;${dark}}`;
+  if (scheme === "light") return `:root{color-scheme:light !important;${light}}`;
+  return `:root{color-scheme:light dark !important;${light}}@media (prefers-color-scheme:dark){:root{${dark}}}`;
+}
+
 /** Zakazana utakmica koja nije počela prije više od 3 sata (zakazana u prošlosti = nije odigrana na FIBA, ne nudi se) */
 const UPCOMING_GRACE_MS = 3 * 60 * 60 * 1000;
 
@@ -96,9 +110,7 @@ async function CachedWidget({ slug, o }: { slug: string; o: WidgetOptions }) {
 
   return (
     <div style={style} className={cx("flex min-h-dvh flex-col", SHELL[o.design])}>
-      {/* Boje aplikacije su light-dark() na :root, pa se tema mora postaviti na :root (ne na omotač); !important nadjačava
-          temu iz aplikacije (data-theme) kad admin gleda pregled u istom browseru */}
-      <style>{`:root{color-scheme:${scheme} !important}`}</style>
+      <style>{themeCss(scheme)}</style>
       {/* Otvoren widget: svaku minutu dok se igra, inače svakih 5 minuta (samo dok je vidljiv) */}
       <AutoRefresh seconds={live.length ? 60 : 300} />
       <Header league={league} o={o} />
@@ -459,7 +471,9 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
 
   const dark = design === "semafor";
   const card = design === "kartice";
-  const th = cx("px-1.5 py-2 text-right text-[11px] font-semibold", dark ? "font-mono uppercase tracking-[0.08em] text-white/40" : "text-fg-faint");
+  // Poravnanje odvojeno (text-left i text-right u istoj klasi: pobijedi onaj koji je kasnije u CSS-u)
+  const thBase = cx("px-1.5 py-2 text-[11px] font-semibold", dark ? "font-mono uppercase tracking-[0.08em] text-white/40" : "text-fg-faint");
+  const th = cx(thBase, "text-right");
   const td = cx("scoreboard px-1.5 py-2 text-right", dark ? "font-mono text-[13px]" : "text-[13px]");
   return (
     <div className={card ? "p-3" : undefined}>
@@ -469,7 +483,7 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
           <thead className={dark ? "border-b border-white/10" : "border-b border-line"}>
             <tr>
               <th className={cx(th, "w-9 pl-3")}>#</th>
-              <th className={cx(th, "text-left")}>Ekipa</th>
+              <th className={cx(thBase, "text-left")}>Ekipa</th>
               {/* Uski widget (bočna traka): bez U i +/−, da naziv ekipe stane */}
               <th className={cx(th, "w-8 max-[400px]:hidden")} title="Utakmice">U</th>
               <th className={cx(th, "w-8")} title="Pobjede">P</th>

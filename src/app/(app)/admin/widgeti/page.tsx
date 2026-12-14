@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CodeXml, Download, ExternalLink, FileText } from "lucide-react";
+import { CodeXml, Download, ExternalLink, FileCode } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { CopyBlock } from "@/app/(app)/postavke/token-form";
 import { Skeleton, Text } from "@/components/skeleton";
@@ -33,7 +33,7 @@ export default function WidgetsPage({ searchParams }: { searchParams: SearchPara
         subtitle="Rezultati, raspored i tabela liga za ugradnju na druge stranice (npr. portal BHbasket). Utakmice s FIBA LiveStats i iz naše baze, vezane za ekipe takmičenja; osvježavaju se same."
       >
         <Suspense fallback={null}>
-          <PdfButtons searchParams={searchParams} />
+          <DownloadButtons searchParams={searchParams} />
         </Suspense>
       </PageHeader>
       <Suspense fallback={<Skeleton className="flex flex-col gap-4"><Text w="w-72" /><Text w="w-96" /></Skeleton>}>
@@ -43,16 +43,22 @@ export default function WidgetsPage({ searchParams }: { searchParams: SearchPara
   );
 }
 
-/** PDF uputstvo (šta je koja opcija, kako se ugrađuje, gotov kod za sve lige) u izabranom dizajnu, temi i boji */
-async function PdfButtons({ searchParams }: { searchParams: SearchParams }) {
-  const o = widgetOptions(await searchParams);
-  const q = new URLSearchParams({ dizajn: o.design, tema: o.theme, boja: o.accent });
+/** Za slanje portalu: HTML vodič (živi widgeti za sve opcije, kod za kopiranje) i PDF uputstvo (slike svih dizajna),
+ *  oba u izabranoj ligi, dizajnu, temi i boji */
+async function DownloadButtons({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const o = widgetOptions(sp);
+  const league = widgetLeague(typeof sp.liga === "string" ? sp.liga : undefined) ?? WIDGET_LEAGUES[0];
+  const q = new URLSearchParams({ liga: league.slug, prikaz: o.view, dizajn: o.design, tema: o.theme, boja: o.accent });
   return (
     <>
-      <a href={`/admin/widgeti/pdf?${q}`} target="_blank" rel="noopener" className={buttonClass("secondary", "h-10 text-[14px]")}>
-        <FileText className="size-4" /> Pregled PDF
+      <a href={`/admin/widgeti/html?${q}`} target="_blank" rel="noopener" className={buttonClass("secondary", "h-10 text-[14px]")} title="Otvori HTML vodič u novom tabu">
+        <ExternalLink className="size-4" /> Pregled
       </a>
-      <a href={`/admin/widgeti/pdf?${q}&preuzmi`} className={buttonClass("primary", "h-10 text-[14px]")}>
+      <a href={`/admin/widgeti/html?${q}&preuzmi`} className={buttonClass("secondary", "h-10 text-[14px]")} title="Jedan fajl: živi widgeti za sve opcije i kod za kopiranje">
+        <FileCode className="size-4" /> Preuzmi HTML
+      </a>
+      <a href={`/admin/widgeti/pdf?${q}&preuzmi`} className={buttonClass("primary", "h-10 text-[14px]")} title="Uputstvo sa slikama svih dizajna i gotovim kodom">
         <Download className="size-4" /> Preuzmi PDF
       </a>
     </>

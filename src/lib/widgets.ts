@@ -22,11 +22,36 @@ export const WIDGET_VIEWS = [
 export type WidgetView = (typeof WIDGET_VIEWS)[number]["key"];
 
 export const WIDGET_DESIGNS = [
-  { key: "lista", label: "Lista", hint: "Klasičan spisak po danima. Za članak ili bočnu traku." },
-  { key: "kartice", label: "Kartice", hint: "Velike kartice s grbovima i rezultatom u sredini. Za naslovnu ili širi stupac." },
-  { key: "semafor", label: "Semafor", hint: "Tamni sportski semafor s velikim brojevima. Uvijek taman, bez obzira na temu." },
-  { key: "traka", label: "Traka", hint: "Vodoravna traka koja se skrola. Za vrh stranice, niska (oko 170 px)." },
-  { key: "minimal", label: "Minimalni", hint: "Samo tekst, bez grbova. Najmanje mjesta, za usku bočnu traku." },
+  {
+    key: "lista",
+    label: "Lista",
+    hint: "Klasičan spisak po danima. Za članak ili bočnu traku.",
+    use: "Širina 300–520 px. Bočna traka ili ispod članka.",
+  },
+  {
+    key: "kartice",
+    label: "Kartice",
+    hint: "Velike kartice s grbovima i rezultatom u sredini. Za naslovnu ili širi stupac.",
+    use: "Širina 520–760 px (na užem jedna kolona kartica). Naslovna ili širi stupac.",
+  },
+  {
+    key: "semafor",
+    label: "Semafor",
+    hint: "Tamni sportski semafor s velikim brojevima. Uvijek taman, bez obzira na temu.",
+    use: "Širina 320–560 px. Isti sadržaj kao Lista, u tamnom sportskom izgledu.",
+  },
+  {
+    key: "traka",
+    label: "Traka",
+    hint: "Vodoravna traka koja se skrola. Za vrh stranice, niska (oko 170 px).",
+    use: "Cijela širina stranice (do 1200 px), visina samo 176 px. Utakmice se skrolaju vodoravno.",
+  },
+  {
+    key: "minimal",
+    label: "Minimalni",
+    hint: "Samo tekst, bez grbova. Najmanje mjesta, za usku bočnu traku.",
+    use: "Širina 260–420 px. Samo tekst, najmanje prostora.",
+  },
 ] as const;
 
 export type WidgetDesign = (typeof WIDGET_DESIGNS)[number]["key"];
@@ -98,7 +123,7 @@ export function widgetHeight({ design, view }: Pick<WidgetOptions, "design" | "v
 }
 
 /** Najveća širina widgeta u kodu za ugradnju (traka i kartice su šire) */
-const MAX_WIDTH: Record<WidgetDesign, number> = { lista: 520, kartice: 760, semafor: 560, traka: 1200, minimal: 420 };
+export const MAX_WIDTH: Record<WidgetDesign, number> = { lista: 520, kartice: 760, semafor: 560, traka: 1200, minimal: 420 };
 
 /** HTML za ugradnju (iframe), za portal koji ga zalijepi u članak ili bočnu traku */
 export function widgetEmbed(league: WidgetLeague, options: Partial<WidgetOptions> = {}) {

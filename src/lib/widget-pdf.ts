@@ -1,8 +1,8 @@
 // PDF uputstvo za widgete (za portal koji ih ugrađuje, npr. BHbasket): šta dobija, kako se ugrađuje, šta znači koja
-// opcija (sa skicom svakog dizajna), gotov kod za sve lige u izabranim opcijama, izvor podataka i pravila tabele.
+// opcija (sa slikom svakog dizajna u sva tri prikaza, public/widget-previews), gotov kod za sve lige u izabranim opcijama, izvor podataka i pravila tabele.
 // Font je Geist iz src/app/_og (standardni PDF fontovi nemaju č, ć, đ).
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { A4, asset, C, drawContained, M, W } from "@/lib/schedule-pdf";
 import {
   SITE_URL,
@@ -25,13 +25,6 @@ const accentOf = (key: WidgetOptions["accent"]) => {
   return c ? hex(c) : GRAPHITE;
 };
 
-const DESIGN_USE: Record<WidgetDesign, string> = {
-  lista: "Širina 300–520 px. Bočna traka ili ispod članka. Visina 760 px (rezultati) / 700 px (tabela).",
-  kartice: "Širina 520–760 px (na užem jedna kolona kartica). Naslovna ili širi stupac. Visina 900 / 760 px.",
-  semafor: "Širina 320–560 px. Isti sadržaj kao Lista, u tamnom sportskom izgledu. Visina 760 / 720 px.",
-  traka: "Cijela širina stranice (do 1200 px), visina samo 176 px. Rezultati se skrolaju vodoravno.",
-  minimal: "Širina 260–420 px. Samo tekst, najmanje prostora. Visina 520 px.",
-};
 
 /** Tekst u redove do širine; riječ duža od reda (adresa, kod) se lomi po znakovima */
 function wrap(text: string, font: PDFFont, size: number, width: number) {
@@ -172,99 +165,13 @@ class Writer {
   }
 }
 
-/** Skica dizajna (pravougaonici kao raspored sadržaja), da se vidi šta koja opcija daje */
-function sketch(page: PDFPage, design: WidgetDesign, x: number, y: number, w: number, h: number, accent: RGB) {
-  const light = rgb(1, 1, 1);
-  const line = C.line;
-  const mid = rgb(0.78, 0.79, 0.82);
-  const dark = rgb(0.043, 0.051, 0.071);
-  const crest = (cx: number, cy: number, r: number, c = mid) => page.drawCircle({ x: cx, y: cy, size: r, color: c });
-  const bar = (bx: number, by: number, bw: number, bh: number, c = mid) => page.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: c });
-
-  if (design === "semafor") {
-    bar(x, y, w, h, dark);
-    bar(x, y + h - 22, 3, 22, accent);
-    bar(x + 10, y + h - 12, w * 0.5, 4, rgb(0.85, 0.86, 0.9));
-    bar(x + 10, y + h - 20, 26, 2.5, accent);
-    for (let i = 0; i < 4; i++) {
-      const ry = y + h - 34 - i * 17;
-      for (let j = 0; j < 2; j++) {
-        crest(x + 30, ry - j * 7, 2.6, rgb(0.5, 0.52, 0.58));
-        bar(x + 36, ry - j * 7 - 1.5, w * 0.42, 3, j ? rgb(0.45, 0.47, 0.52) : rgb(0.85, 0.86, 0.9));
-        bar(x + w - 26, ry - j * 7 - 3, 18, 6, rgb(0.17, 0.18, 0.22));
-        bar(x + w - 22, ry - j * 7 - 1, 9, 2.4, j ? rgb(0.5, 0.52, 0.58) : accent);
-      }
-    }
-    return;
-  }
-
-  page.drawRectangle({ x, y, width: w, height: h, color: design === "kartice" ? C.panel2 : light, borderColor: line, borderWidth: 0.6 });
-
-  if (design === "traka") {
-    crest(x + 9, y + h - 9, 4, mid);
-    bar(x + 17, y + h - 11, 50, 4, C.fg);
-    bar(x + w - 46, y + h - 14, 18, 8, accent);
-    bar(x + w - 26, y + h - 14, 18, 8, C.panel2);
-    for (let i = 0; i < 4; i++) {
-      const cx = x + 6 + i * ((w - 12) / 4);
-      const cw = (w - 12) / 4 - 4;
-      page.drawRectangle({ x: cx, y: y + 5, width: cw, height: h - 26, borderColor: line, borderWidth: 0.6, color: light });
-      for (let j = 0; j < 2; j++) {
-        crest(cx + 6, y + h - 32 - j * 9, 2.5);
-        bar(cx + 11, y + h - 33.5 - j * 9, cw * 0.45, 3, j ? mid : C.fg);
-        bar(cx + cw - 11, y + h - 33.5 - j * 9, 7, 3, j ? mid : accent);
-      }
-    }
-    return;
-  }
-
-  if (design === "minimal") {
-    bar(x + 8, y + h - 12, w * 0.45, 4, C.fg);
-    bar(x + w - 40, y + h - 13, 14, 2, accent);
-    bar(x + w - 22, y + h - 13, 14, 2, mid);
-    for (let i = 0; i < 7; i++) {
-      const ry = y + h - 26 - i * 10;
-      bar(x + 12, ry, w * 0.3, 3, i % 2 ? mid : C.fg);
-      bar(x + w / 2 - 8, ry, 16, 3, C.fg);
-      bar(x + w / 2 + 14, ry, w * 0.3, 3, i % 2 ? C.fg : mid);
-    }
-    return;
-  }
-
-  if (design === "kartice") {
-    bar(x, y + h - 26, w, 26, light);
-    bar(x, y + h - 2.5, w, 2.5, accent);
-    crest(x + 12, y + h - 13, 6);
-    bar(x + 22, y + h - 14, w * 0.4, 4.5, C.fg);
-    for (let i = 0; i < 4; i++) {
-      const cx = x + 6 + (i % 2) * ((w - 12) / 2);
-      const cy = y + h - 34 - Math.floor(i / 2) * 36;
-      const cw = (w - 12) / 2 - 3;
-      page.drawRectangle({ x: cx, y: cy - 30, width: cw, height: 30, color: light, borderColor: line, borderWidth: 0.5 });
-      crest(cx + 10, cy - 14, 5.5);
-      crest(cx + cw - 10, cy - 14, 5.5);
-      bar(cx + cw / 2 - 9, cy - 16, 18, 5, C.fg);
-      bar(cx + 4, cy - 26, 12, 2, mid);
-      bar(cx + cw - 16, cy - 26, 12, 2, mid);
-    }
-    return;
-  }
-
-  // lista
-  crest(x + 12, y + h - 11, 5.5);
-  bar(x + 22, y + h - 13, w * 0.45, 4.5, C.fg);
-  bar(x, y + h - 30, w, 12, C.panel2);
-  bar(x + w / 2 + 4, y + h - 28.5, w / 2 - 8, 9, light);
-  bar(x + w * 0.75 - 10, y + h - 25, 20, 2.5, accent);
-  for (let i = 0; i < 4; i++) {
-    const ry = y + h - 40 - i * 16;
-    for (let j = 0; j < 2; j++) {
-      crest(x + 10, ry - j * 7, 2.6);
-      bar(x + 16, ry - j * 7 - 1.5, w * 0.45, 3, j ? mid : C.fg);
-      bar(x + w - 18, ry - j * 7 - 1.5, 10, 3, j ? mid : C.fg);
-    }
-    if (i < 3) bar(x + 4, ry - 12, w - 8, 0.5, line);
-  }
+/** Slika izgleda (public/widget-previews, scripts/widget-previews.mjs) u okviru, s natpisom ispod */
+function shot(page: PDFPage, f: { regular: PDFFont; bold: PDFFont }, image: PDFImage, caption: string, x: number, top: number, width: number) {
+  const height = (image.height / image.width) * width;
+  page.drawImage(image, { x, y: top - height, width, height });
+  page.drawRectangle({ x, y: top - height, width, height, borderColor: C.line, borderWidth: 0.6 });
+  page.drawText(caption, { x, y: top - height - 11, size: 8, font: f.bold, color: C.faint });
+  return height + 16;
 }
 
 export async function widgetPdf(o: WidgetOptions) {
@@ -278,6 +185,11 @@ export async function widgetPdf(o: WidgetOptions) {
     asset("src/app/_og/Geist-700.woff").then((b) => doc.embedFont(b, { subset: true })),
     asset("public/brand/ksks-logo-1024.png").then((b) => doc.embedPng(b)),
   ]);
+  const jpg = (name: string) => asset(`public/widget-previews/${name}.jpg`).then((b) => doc.embedJpg(b));
+  const previews = Object.fromEntries(
+    await Promise.all(WIDGET_DESIGNS.map(async (d) => [d.key, await Promise.all(WIDGET_VIEWS.map((v) => jpg(`${d.key}-${v.key}`)))] as const)),
+  ) as Record<WidgetDesign, PDFImage[]>;
+  const darkPreviews = await Promise.all([jpg("lista-rezultati-tamna"), jpg("kartice-tabela-tamna")]);
   const w = new Writer(doc, { regular, bold });
   const accent = accentOf(o.accent);
   const label = <T extends { key: string; label: string }>(list: readonly T[], key: string) => list.find((x) => x.key === key)!.label;
@@ -334,29 +246,45 @@ export async function widgetPdf(o: WidgetOptions) {
   w.text("Posjetilac u widgetu uvijek može prebaciti na drugi prikaz; ovo je samo prikaz koji se prvi otvara.", { size: 8.5 });
 
   w.h2("Dizajn (dizajn=)");
+  w.text("Slike ispod su stvarni widgeti (A2 liga KSBiH jug, svijetla tema, boja grafit), u sva tri prikaza.", { size: 8.5 });
   for (const d of WIDGET_DESIGNS) {
-    const h = d.key === "traka" ? 62 : 112;
-    w.need(h + 20);
-    const top = w.y - 6;
-    const sw = d.key === "traka" ? 250 : 150;
-    sketch(w.page, d.key, M, top - h, sw, h, accent);
-    const tx = M + sw + 16;
-    const tw = W - sw - 16;
-    w.page.drawText(d.label, { x: tx, y: top - 12, size: 12, font: bold, color: C.fg });
-    w.page.drawText(d.key === "lista" ? `dizajn=${d.key} (podrazumijevano)` : `dizajn=${d.key}`, { x: tx, y: top - 25, size: 8, font: regular, color: C.faint });
-    let ty = top - 30;
-    for (const line of [...wrap(d.hint, regular, 9, tw), ...wrap(DESIGN_USE[d.key], regular, 8.5, tw)]) {
-      ty -= 12.5;
-      w.page.drawText(line, { x: tx, y: ty, size: 9, font: regular, color: C.muted });
+    const strip = d.key === "traka";
+    const images = previews[d.key];
+    const gapX = 10;
+    const width = strip ? W : (W - 2 * gapX) / 3;
+    const heights = images.map((img) => (img.height / img.width) * width + 16);
+    const blockH = 46 + (strip ? heights.reduce((x, y) => x + y + 4, 0) : Math.max(...heights));
+    w.need(blockH);
+    w.y -= 14;
+    w.page.drawText(d.label, { x: M, y: w.y, size: 13, font: bold, color: C.fg });
+    const key = d.key === "lista" ? `dizajn=${d.key} (podrazumijevano)` : `dizajn=${d.key}`;
+    w.page.drawText(key, { x: M + bold.widthOfTextAtSize(d.label, 13) + 10, y: w.y + 1, size: 8, font: regular, color: C.faint });
+    w.text(`${d.hint} ${d.use}`, { size: 8.5 });
+    w.y -= 6;
+    if (strip) {
+      images.forEach((img, i) => (w.y -= shot(w.page, w.f, img, WIDGET_VIEWS[i].label.toUpperCase(), M, w.y, width) + 4));
+    } else {
+      images.forEach((img, i) => shot(w.page, w.f, img, WIDGET_VIEWS[i].label.toUpperCase(), M + i * (width + gapX), w.y, width));
+      w.y -= Math.max(...heights);
     }
-    w.y = Math.min(top - h, ty) - 14;
+    w.y -= 8;
   }
 
   w.h2("Tema (tema=)");
   w.option("svijetla", "Svijetla", "Bijela pozadina, tamni tekst. Podrazumijevano.", rgb(1, 1, 1));
   w.option("tamna", "Tamna", "Tamna pozadina za portale u tamnom izgledu.", hex("#14171c"));
   w.option("auto", "Po uređaju", "Prati podešavanje posjetioca (svijetli ili tamni način na telefonu/računaru).", rgb(0.6, 0.6, 0.64));
-  w.text("Dizajn Semafor je uvijek taman, bez obzira na temu.", { size: 8.5 });
+  w.text("Dizajn Semafor je uvijek taman, bez obzira na temu. Primjeri tamne teme:", { size: 8.5 });
+  {
+    const width = (W - 10) / 2;
+    const [a, b] = darkPreviews;
+    const h = Math.max((a.height / a.width) * width, (b.height / b.width) * width) + 22;
+    w.need(h);
+    w.y -= 6;
+    shot(w.page, w.f, a, "LISTA, REZULTATI, TAMNA", M, w.y, width);
+    shot(w.page, w.f, b, "KARTICE, TABELA, TAMNA", M + width + 10, w.y, width);
+    w.y -= h;
+  }
 
   w.h2("Boja naglaska (boja=)");
   for (const a of WIDGET_ACCENTS) {
