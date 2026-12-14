@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { Shield } from "lucide-react";
@@ -12,6 +13,11 @@ import { WIDGET_ACCENTS, WIDGET_THEMES, WIDGET_VIEWS, widgetLeague, widgetOption
 
 // Javni widget za ugradnju (iframe) na druge stranice: bez prijave (proxy ga preskače), smije u iframe s bilo kog sajta
 // (frame-ancestors u next.config.ts). Dizajni: lista, kartice, semafor, traka, minimal (vidi WIDGET_DESIGNS).
+//
+// Opterećenje: posjetioci tuđeg portala ne smiju rušiti aplikaciju. Cijeli widget (podaci i render) je u kešu servera,
+// jedan zapis po ligi i opcijama (opcije su normalizovane, pa ih je konačno mnogo), isti za sve posjetioce. Posjetilac
+// dobija keširani render; nakon 30 s sljedeći zahtjev pokrene osvježavanje u pozadini (stale-while-revalidate), pa niko
+// ne čeka bazu ni FIBA. Grbovi idu kroz optimizator slika (sitne verzije, keš na disku) umjesto punih PNG-ova.
 
 type Props = { params: Promise<{ liga: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -43,7 +49,14 @@ async function Widget({ params, searchParams }: Props) {
   const league = widgetLeague(liga);
   const o = widgetOptions(sp);
   if (!league) return <p className="grid min-h-dvh place-items-center p-6 text-center text-[14px] text-fg-muted">Widget ne postoji.</p>;
+  return <CachedWidget slug={league.slug} o={o} />;
+}
 
+/** Keš servera: osvježava se u pozadini svakih 30 s; bez zahtjeva sat vremena, sljedeći čeka svjež render */
+async function CachedWidget({ slug, o }: { slug: string; o: WidgetOptions }) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  const league = widgetLeague(slug)!;
   const data = await getWidgetData(league);
   // Dva kola (jedno kolo = pola ekipa lige), uživo uvijek
   const perView = Math.max(4, 2 * Math.floor(data.teamCount / 2));
@@ -66,7 +79,8 @@ async function Widget({ params, searchParams }: Props) {
 
   return (
     <div style={style} className={cx("flex min-h-dvh flex-col", SHELL[o.design])}>
-      <AutoRefresh seconds={60} />
+      {/* Otvoren widget: svaku minutu dok se igra, inače svakih 5 minuta (samo dok je vidljiv) */}
+      <AutoRefresh seconds={live.length ? 60 : 300} />
       <Header league={league} o={o} />
       <main className="min-h-0 flex-1">{body}</main>
       {o.design !== "traka" && <Footer design={o.design} />}
@@ -187,7 +201,7 @@ function Empty({ design, children }: { design: WidgetOptions["design"]; children
 function Logo({ src, size }: { src: string | null; size: number }) {
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      {src ? <Image src={src} alt="" width={size} height={size} unoptimized className="size-full object-contain" /> : <Shield className="size-4/5 opacity-40" strokeWidth={1.5} />}
+      {src ? <Image src={src} alt="" width={size} height={size} className="size-full object-contain" /> : <Shield className="size-4/5 opacity-40" strokeWidth={1.5} />}
     </span>
   );
 }
