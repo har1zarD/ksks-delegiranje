@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Search, X } from "lucide-react";
-import { CARD, cx, inputClass } from "@/components/ui";
+import { Download, FileText, Search, X } from "lucide-react";
+import { buttonClass, CARD, cx, inputClass } from "@/components/ui";
 import { WEEKDAYS } from "@/lib/format";
 import type { DayAvailability, TournamentOfficial } from "@/lib/data/tournaments";
 
@@ -39,8 +39,19 @@ const plain = (s: string) => s.toLocaleLowerCase("bs").replace(/đ/g, "dj").norm
 /**
  * Ko je dostupan na turniru: redovi su ljudi, kolone dani. Klik na brojku ispod datuma filtrira ljude po stanju
  * tog dana (dostupno, cijeli dan, satnica, nije, bez unosa); uz to filter po ulozi i pretraga po imenu.
+ * PDF (pregled i preuzimanje) prati izabranu ulogu.
  */
-export function AvailabilityTable({ days, officials, availability }: { days: string[]; officials: TournamentOfficial[]; availability: DayAvailability[] }) {
+export function AvailabilityTable({
+  tournamentId,
+  days,
+  officials,
+  availability,
+}: {
+  tournamentId: string;
+  days: string[];
+  officials: TournamentOfficial[];
+  availability: DayAvailability[];
+}) {
   const [filter, setFilter] = useState<{ day: string; status: Filter } | null>(null);
   const [role, setRole] = useState<Role>("svi");
   const [q, setQ] = useState("");
@@ -70,6 +81,8 @@ export function AvailabilityTable({ days, officials, availability }: { days: str
 
   const toggle = (day: string, status: Filter) => setFilter((f) => (f?.day === day && f.status === status ? null : { day, status }));
   const active = filter && dayShort(filter.day);
+  const pdf = `/admin/turnir/${tournamentId}/pdf${role === "svi" ? "" : `?uloga=${role}`}`;
+  const download = `${pdf}${role === "svi" ? "?" : "&"}preuzmi`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -109,6 +122,14 @@ export function AvailabilityTable({ days, officials, availability }: { days: str
             </button>
           </span>
         )}
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <a href={pdf} target="_blank" rel="noopener" className={buttonClass("secondary")}>
+            <FileText className="size-4" aria-hidden="true" /> PDF pregled
+          </a>
+          <a href={download} download className={buttonClass()}>
+            <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
+          </a>
+        </div>
       </div>
 
       <div className={cx(CARD, "overflow-x-auto")}>

@@ -92,7 +92,7 @@ function TournamentCard({ tournament: t, availability, officials, today }: { tou
         </form>
       </div>
 
-      <AvailabilityTable days={t.days} officials={officials} availability={availability} />
+      <AvailabilityTable tournamentId={t.id} days={t.days} officials={officials} availability={availability} />
     </section>
   );
 }
