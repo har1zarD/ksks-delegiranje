@@ -43,6 +43,13 @@ const short = (name: string) => name.replace(/^(KK|ŽKK|OKK|HKK|UKK|KŽK|ŽOKK)\
 const won = (g: WidgetGame, side: "home" | "away") =>
   g.state === "finished" && g.homeScore != null && g.awayScore != null && (side === "home" ? g.homeScore > g.awayScore : g.awayScore > g.homeScore);
 const scored = (g: WidgetGame) => g.state !== "scheduled" && g.homeScore != null && g.awayScore != null;
+/** Sat početka; null kad je poznat samo termin kola (raspored saveza) */
+const kickoff = (g: WidgetGame) => (g.startsAt && g.timeKnown ? formatTime(g.startsAt) : null);
+/** "3. kolo · Dvorana Mirza Delibašić · sat naknadno" (šta je poznato) */
+const metaOf = (g: WidgetGame) =>
+  [g.round ? `${g.round}. kolo` : null, g.hall, g.state === "scheduled" && !g.timeKnown ? "sat naknadno" : null].filter(Boolean).join(" · ");
+/** Zakazana utakmica koja nije počela prije više od 3 sata (zakazana u prošlosti = nije odigrana na FIBA, ne nudi se) */
+const UPCOMING_GRACE_MS = 3 * 60 * 60 * 1000;
 
 async function Widget({ params, searchParams }: Props) {
   const [{ liga }, sp] = await Promise.all([params, searchParams]);
@@ -63,22 +70,35 @@ async function CachedWidget({ slug, o }: { slug: string; o: WidgetOptions }) {
   const live = data.games.filter((g) => g.state === "live").sort((a, b) => time(a) - time(b));
   const finished = data.games.filter((g) => g.state === "finished").sort((a, b) => time(b) - time(a)).slice(0, perView);
   const recent = [...live, ...finished];
+  const upcoming = data.games
+    .filter((g) => g.state === "scheduled" && time(g) >= Date.now() - UPCOMING_GRACE_MS)
+    .sort((a, b) => time(a) - time(b))
+    .slice(0, perView);
 
   const accent = WIDGET_ACCENTS.find((a) => a.key === o.accent)!.color;
+  const scheme = o.design === "semafor" ? "dark" : WIDGET_THEMES.find((t) => t.key === o.theme)!.scheme;
   const style = {
-    colorScheme: o.design === "semafor" ? "dark" : WIDGET_THEMES.find((t) => t.key === o.theme)!.scheme,
     "--wa": accent ?? "var(--brand)",
     "--wa-ink": accent ? "#fff" : "var(--brand-ink)",
   } as CSSProperties;
 
   const empty = <Empty design={o.design}>Još nema odigranih utakmica.</Empty>;
   const body =
-    o.view === "tabela"
-      ? data.standings.some((s) => s.played > 0) ? <Table design={o.design} rows={data.standings} /> : empty
-      : recent.length ? <Results design={o.design} games={recent} /> : empty;
+    o.view === "tabela" ? (
+      data.standings.some((s) => s.played > 0) ? <Table design={o.design} rows={data.standings} /> : empty
+    ) : o.view === "raspored" ? (
+      upcoming.length ? <Results design={o.design} games={upcoming} /> : <Empty design={o.design}>Naredne utakmice još nisu objavljene.</Empty>
+    ) : recent.length ? (
+      <Results design={o.design} games={recent} />
+    ) : (
+      empty
+    );
 
   return (
     <div style={style} className={cx("flex min-h-dvh flex-col", SHELL[o.design])}>
+      {/* Boje aplikacije su light-dark() na :root, pa se tema mora postaviti na :root (ne na omotač); !important nadjačava
+          temu iz aplikacije (data-theme) kad admin gleda pregled u istom browseru */}
+      <style>{`:root{color-scheme:${scheme} !important}`}</style>
       {/* Otvoren widget: svaku minutu dok se igra, inače svakih 5 minuta (samo dok je vidljiv) */}
       <AutoRefresh seconds={live.length ? 60 : 300} />
       <Header league={league} o={o} />
@@ -250,7 +270,9 @@ function Results({ design, games }: { design: WidgetOptions["design"]; games: Wi
         {games.map((g) => (
           <li key={g.key} className="snap-start">
             <GameLink game={g} className="flex w-[188px] flex-col gap-1.5 rounded-lg border border-line bg-panel px-3 py-2.5 transition-colors hover:border-[var(--wa)]">
-              <span className="text-[11px] font-semibold text-fg-faint">{g.state === "live" ? <Live /> : g.startsAt ? `${formatDayMonth(g.startsAt)} ${formatTime(g.startsAt)}` : ""}</span>
+              <span className="truncate text-[11px] font-semibold text-fg-faint">
+                {g.state === "live" ? <Live /> : g.startsAt ? `${formatDayMonth(g.startsAt)}${g.timeKnown ? ` ${formatTime(g.startsAt)}` : ""}${g.round ? ` · ${g.round}. kolo` : ""}` : ""}
+              </span>
               {(["home", "away"] as const).map((side) => (
                 <span key={side} className="flex items-center gap-2 text-[13px] leading-5">
                   <Logo src={g[side].logo} size={20} />
@@ -305,7 +327,9 @@ function ListRow({ game: g }: { game: WidgetGame }) {
             <span className={cx("truncate", won(g, side) && "font-semibold")} title={g[side].name}>{short(g[side].name)}</span>
           </span>
         ))}
+        {g.state === "scheduled" && metaOf(g) && <span className="truncate pl-[30px] text-[11px] text-fg-faint">{metaOf(g)}</span>}
       </div>
+      {g.state === "scheduled" && <span className="scoreboard shrink-0 text-[15px] font-semibold">{kickoff(g) ?? "—"}</span>}
       {scored(g) && (
         <div className={cx("scoreboard flex shrink-0 flex-col items-end gap-1.5 text-[15px] leading-5", g.state === "live" && "text-crest")}>
           {(["home", "away"] as const).map((side) => (
@@ -329,19 +353,27 @@ function Card({ game: g }: { game: WidgetGame }) {
   );
   return (
     <GameLink game={g} className="flex flex-col gap-2 rounded-xl border border-line bg-panel px-3 pb-3 pt-2.5 shadow-panel transition-colors hover:border-[var(--wa)]">
-      <span className="flex items-center justify-between text-[11px] font-semibold text-fg-faint">
-        {g.state === "live" ? <Live /> : <span>{g.startsAt ? formatTime(g.startsAt) : ""}</span>}
-        {g.state === "finished" && <span className="uppercase tracking-[0.08em]">Kraj</span>}
+      <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-fg-faint">
+        {g.state === "live" ? <Live /> : <span>{kickoff(g) ?? ""}</span>}
+        {g.state === "finished" ? <span className="uppercase tracking-[0.08em]">Kraj</span> : g.round ? <span>{g.round}. kolo</span> : null}
       </span>
       <span className="flex items-start gap-2">
         {team("home")}
-        <span className={cx("scoreboard flex shrink-0 items-center gap-1.5 pt-2.5 text-[26px] font-bold leading-none tracking-[-0.03em]", g.state === "live" && "text-crest")}>
-          <span className={cx(!won(g, "home") && g.state === "finished" && "text-fg-faint")}>{g.homeScore ?? "–"}</span>
-          <span className="text-[18px] text-fg-faint">:</span>
-          <span className={cx(!won(g, "away") && g.state === "finished" && "text-fg-faint")}>{g.awayScore ?? "–"}</span>
-        </span>
+        {g.state === "scheduled" ? (
+          <span className="flex shrink-0 flex-col items-center gap-0.5 pt-2.5">
+            <span className="scoreboard text-[22px] font-bold leading-none tracking-[-0.03em]">{kickoff(g) ?? "—"}</span>
+            {!g.timeKnown && <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-faint">sat naknadno</span>}
+          </span>
+        ) : (
+          <span className={cx("scoreboard flex shrink-0 items-center gap-1.5 pt-2.5 text-[26px] font-bold leading-none tracking-[-0.03em]", g.state === "live" && "text-crest")}>
+            <span className={cx(!won(g, "home") && g.state === "finished" && "text-fg-faint")}>{g.homeScore ?? "–"}</span>
+            <span className="text-[18px] text-fg-faint">:</span>
+            <span className={cx(!won(g, "away") && g.state === "finished" && "text-fg-faint")}>{g.awayScore ?? "–"}</span>
+          </span>
+        )}
         {team("away")}
       </span>
+      {g.state === "scheduled" && g.hall && <span className="truncate text-center text-[11px] text-fg-faint">{g.hall}</span>}
     </GameLink>
   );
 }
@@ -349,22 +381,27 @@ function Card({ game: g }: { game: WidgetGame }) {
 function ScoreboardRow({ game: g }: { game: WidgetGame }) {
   return (
     <GameLink game={g} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.04]">
-      <span className="w-11 shrink-0 font-mono text-[11px] text-white/45">{g.state === "live" ? <Live className="text-[10px]" /> : g.startsAt ? formatTime(g.startsAt) : ""}</span>
+      <span className={cx("w-11 shrink-0 font-mono", g.state === "scheduled" ? "text-[13px] font-bold text-white" : "text-[11px] text-white/45")}>
+        {g.state === "live" ? <Live className="text-[10px]" /> : (kickoff(g) ?? (g.state === "scheduled" ? "--:--" : ""))}
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {(["home", "away"] as const).map((side) => (
           <span key={side} className="flex min-w-0 items-center gap-2.5">
             <Logo src={g[side].logo} size={22} />
             <span className={cx("min-w-0 flex-1 truncate font-mono text-[13px] uppercase tracking-[0.04em]", won(g, side) ? "font-bold text-white" : "text-white/60")}>{short(g[side].name)}</span>
-            <span
-              className={cx(
-                "w-12 rounded bg-white/[0.06] py-0.5 text-center font-mono text-[18px] font-bold tabular-nums leading-6",
-                g.state === "live" ? "text-crest" : won(g, side) ? "text-[var(--wa)]" : "text-white/55",
-              )}
-            >
-              {(side === "home" ? g.homeScore : g.awayScore) ?? "–"}
-            </span>
+            {g.state !== "scheduled" && (
+              <span
+                className={cx(
+                  "w-12 rounded bg-white/[0.06] py-0.5 text-center font-mono text-[18px] font-bold tabular-nums leading-6",
+                  g.state === "live" ? "text-crest" : won(g, side) ? "text-[var(--wa)]" : "text-white/70",
+                )}
+              >
+                {(side === "home" ? g.homeScore : g.awayScore) ?? "–"}
+              </span>
+            )}
           </span>
         ))}
+        {g.state === "scheduled" && metaOf(g) && <span className="truncate pl-[32px] font-mono text-[10px] uppercase tracking-[0.06em] text-white/45">{metaOf(g)}</span>}
       </div>
     </GameLink>
   );
@@ -374,8 +411,8 @@ function MinimalRow({ game: g }: { game: WidgetGame }) {
   return (
     <GameLink game={g} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-1.5 text-[13px] transition-colors hover:bg-panel-2">
       <span className={cx("truncate text-right", won(g, "home") ? "font-semibold" : "text-fg-muted")}>{short(g.home.name)}</span>
-      <span className={cx("scoreboard whitespace-nowrap px-1 text-center font-semibold", g.state === "live" && "text-crest")}>
-        {g.homeScore ?? "–"}:{g.awayScore ?? "–"}
+      <span className={cx("scoreboard whitespace-nowrap px-1 text-center font-semibold", g.state === "live" && "text-crest", g.state === "scheduled" && "text-fg-muted")}>
+        {g.state === "scheduled" ? (kickoff(g) ?? "–") : `${g.homeScore ?? "–"}:${g.awayScore ?? "–"}`}
       </span>
       <span className={cx("truncate", won(g, "away") ? "font-semibold" : "text-fg-muted")}>{short(g.away.name)}</span>
     </GameLink>
@@ -427,26 +464,28 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
   return (
     <div className={card ? "p-3" : undefined}>
       <div className={card ? "overflow-hidden rounded-xl border border-line bg-panel shadow-panel" : undefined}>
-        <table className="w-full border-collapse">
+        {/* table-fixed: brojevi u uskim kolonama fiksne širine, sva ostala širina ide nazivu ekipe */}
+        <table className="w-full table-fixed border-collapse">
           <thead className={dark ? "border-b border-white/10" : "border-b border-line"}>
             <tr>
-              <th className={cx(th, "w-9 pl-4")}>#</th>
+              <th className={cx(th, "w-9 pl-3")}>#</th>
               <th className={cx(th, "text-left")}>Ekipa</th>
-              <th className={th} title="Utakmice">U</th>
-              <th className={th} title="Pobjede">P</th>
-              <th className={th} title="Porazi">I</th>
-              <th className={th} title="Koš razlika">+/−</th>
-              <th className={cx(th, "pr-4")} title="Bodovi (pobjeda 2, poraz 1)">B</th>
+              {/* Uski widget (bočna traka): bez U i +/−, da naziv ekipe stane */}
+              <th className={cx(th, "w-8 max-[400px]:hidden")} title="Utakmice">U</th>
+              <th className={cx(th, "w-8")} title="Pobjede">P</th>
+              <th className={cx(th, "w-8")} title="Porazi">I</th>
+              <th className={cx(th, "w-12 max-[400px]:hidden")} title="Koš razlika">+/−</th>
+              <th className={cx(th, "w-11 pr-3")} title="Bodovi (pobjeda 2, poraz 1)">B</th>
             </tr>
           </thead>
           <tbody className={dark ? "divide-y divide-white/10" : "divide-y divide-line"}>
             {rows.map((r, i) => (
               <tr key={r.teamId} className={cx(card && i < 4 && "bg-[color-mix(in_srgb,var(--wa)_6%,transparent)]")}>
-                <td className={cx(td, "relative pl-4 font-bold", i < 4 ? "text-[var(--wa)]" : dark ? "text-white/40" : "text-fg-faint")}>
+                <td className={cx(td, "relative pl-3 font-bold", i < 4 ? "text-[var(--wa)]" : dark ? "text-white/40" : "text-fg-faint")}>
                   {i < 4 && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[var(--wa)]" />}
                   {i + 1}
                 </td>
-                <td className="max-w-0 px-1.5 py-2">
+                <td className="overflow-hidden px-1.5 py-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <Logo src={r.logo} size={card ? 26 : 20} />
                     <span className={cx("truncate", dark ? "font-mono text-[13px] uppercase tracking-[0.04em]" : "text-[14px]", card && "font-semibold")} title={r.name}>
@@ -454,11 +493,11 @@ function Table({ design, rows }: { design: WidgetOptions["design"]; rows: Standi
                     </span>
                   </span>
                 </td>
-                <td className={cx(td, dark ? "text-white/50" : "text-fg-muted")}>{r.played}</td>
+                <td className={cx(td, "max-[400px]:hidden", dark ? "text-white/60" : "text-fg-muted")}>{r.played}</td>
                 <td className={td}>{r.won}</td>
                 <td className={td}>{r.lost}</td>
-                <td className={cx(td, dark ? "text-white/50" : "text-fg-muted")}>{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
-                <td className={cx(td, "pr-4 text-[14px] font-bold")}>{r.points}</td>
+                <td className={cx(td, "max-[400px]:hidden", dark ? "text-white/60" : "text-fg-muted")}>{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
+                <td className={cx(td, "pr-3 text-[14px] font-bold")}>{r.points}</td>
               </tr>
             ))}
           </tbody>

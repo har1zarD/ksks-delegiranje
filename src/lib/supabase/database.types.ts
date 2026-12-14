@@ -654,6 +654,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"manual_results": {
+                  Row: {
+                    "away_score": number,"away_team_id": string,"competition_id": string,"created_at": string,"home_score": number,"home_team_id": string,"id": string,"source": string,"starts_at": string,"time_known": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_score": number,"away_team_id": string,"competition_id": string,"created_at"?: string,"home_score": number,"home_team_id": string,"id"?: string,"source": string,"starts_at": string,"time_known"?: boolean
+                  }
+                  Update: {
+                    "away_score"?: number,"away_team_id"?: string,"competition_id"?: string,"created_at"?: string,"home_score"?: number,"home_team_id"?: string,"id"?: string,"source"?: string,"starts_at"?: string,"time_known"?: boolean
+                  }
+                  Relationships: [
+
+                  ]
                 },"match_periods": {
                   Row: {
                     "away_points": number,"home_points": number,"match_id": string,"period": number,"updated_at": string,"updated_by": string | null

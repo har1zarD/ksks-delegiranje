@@ -4,7 +4,10 @@ import { LIFE, TAG } from "@/lib/cache";
 import { feedState, fetchCompetitionFeed, fetchFibaGame, fibaGameUrl, type FibaFeedGame, type FibaGame } from "@/lib/fiba";
 import { FIBA_CLUBS, fibaClubBase, fibaClubName } from "@/lib/fiba-clubs";
 import { seasonOf, seasonsOf } from "@/lib/fiba-stats";
-import { LEAGUE_FIBA_CATEGORIES } from "@/lib/league-fiba";
+import { A1_ZENE_FIXTURES, A1_ZENE_ID } from "@/lib/a1-zene-raspored";
+import { A2_JUG_FIXTURES, A2_JUG_ID, type Fixture } from "@/lib/a2-jug-raspored";
+import { isoToSarajevo, sarajevoToISO } from "@/lib/format";
+import { LEAGUE_FIBA_CATEGORIES, leagueRound } from "@/lib/league-fiba";
 import { computeStandings } from "@/lib/standings";
 import type { WidgetLeague } from "@/lib/widgets";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -196,11 +199,24 @@ async function widgetTeamRows(competitionId: string) {
 async function widgetMatchRows(competitionId: string) {
   "use cache: remote";
   cacheLife(LIFE.live);
-  cacheTag(TAG.matches);
+  cacheTag(TAG.matches, TAG.halls);
   return rows(
     await createAdminClient()
       .from("matches")
-      .select("starts_at, status, kind, home_team_id, away_team_id, home_score, away_score, fiba_game_id")
+      .select("starts_at, status, kind, round, home_team_id, away_team_id, home_score, away_score, fiba_game_id, hall:halls!matches_hall_id_fkey ( name )")
+      .eq("competition_id", competitionId),
+  );
+}
+
+/** Ručno provjereni rezultati (manual_results): odigrane utakmice koje nisu vođene na FIBA LiveStats, s izvorom */
+async function widgetManualRows(competitionId: string) {
+  "use cache: remote";
+  cacheLife(LIFE.live);
+  cacheTag(TAG.matches);
+  return rows(
+    await createAdminClient()
+      .from("manual_results")
+      .select("starts_at, time_known, home_team_id, away_team_id, home_score, away_score")
       .eq("competition_id", competitionId),
   );
 }
@@ -220,7 +236,15 @@ export type WidgetGame = {
   awayScore: number | null;
   /** Utakmica na FIBA LiveStats (box score); null = rezultat samo iz naše baze */
   url: string | null;
+  /** false: poznat samo datum (ručni rezultat, kolo iz rasporeda saveza), vrijeme se ne prikazuje */
+  timeKnown: boolean;
+  round: number | null;
+  /** Dvorana: naša utakmica ili raspored saveza (FIBA je ne zna) */
+  hall: string | null;
 };
+
+/** Službeni rasporedi saveza po našem takmičenju (kolo, datum, dvorana domaćina) */
+const LEAGUE_FIXTURES: Record<string, Fixture[]> = { [A2_JUG_ID]: A2_JUG_FIXTURES, [A1_ZENE_ID]: A1_ZENE_FIXTURES };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -231,7 +255,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * se dodaje. Tabela je computeStandings, ista kao na stranici Rezultati (FIBA pravila, međusobni omjer).
  */
 export async function getWidgetData(league: WidgetLeague) {
-  const [all, teamRows, matchRows] = await Promise.all([mergedGames(), widgetTeamRows(league.competitionId), widgetMatchRows(league.competitionId)]);
+  const [all, teamRows, matchRows, manualRows] = await Promise.all([
+    mergedGames(),
+    widgetTeamRows(league.competitionId),
+    widgetMatchRows(league.competitionId),
+    widgetManualRows(league.competitionId),
+  ]);
   const teams = new Map(teamRows.map((t) => [t.id, { id: t.id, name: t.name, logo: t.club?.logo_url ?? null }]));
   // Riječ koju dijele dvije naše ekipe se ne veže (null)
   const byWord = new Map<string, string | null>();
@@ -239,14 +268,23 @@ export async function getWidgetData(league: WidgetLeague) {
     const w = teamWord(t.name);
     byWord.set(w, byWord.has(w) ? null : t.id);
   }
+  const teamId = (name: string) => byWord.get(teamWord(name)) ?? null;
 
+  type Game = WidgetGame & { fibaId: number | null; homeId: string; awayId: string };
+  const games: Game[] = [];
+  /** Ista utakmica: isti par ekipa (domaćin i gost u bilo kom redu) najviše `days` dana razmaka */
+  const samePair = (g: Game, a: string, b: string, at: string, days: number) =>
+    ((g.homeId === a && g.awayId === b) || (g.homeId === b && g.awayId === a)) &&
+    g.startsAt != null &&
+    Math.abs(Date.parse(g.startsAt) - Date.parse(at)) <= days * DAY_MS;
+
+  // 1. FIBA LiveStats: odigrane, uživo i zakazane (FIBA zakazuje nekoliko dana unaprijed, s tačnim terminom)
   const fiba = all.filter((g) => g.category === league.category);
   const season = seasonsOf(fiba)[0];
-  const games: (WidgetGame & { fibaId: number | null; homeId: string; awayId: string })[] = [];
   for (const g of fiba) {
     if (seasonOf(g.starts_at) !== season) continue;
-    const homeId = byWord.get(teamWord(g.home_name));
-    const awayId = byWord.get(teamWord(g.away_name));
+    const homeId = teamId(g.home_name);
+    const awayId = teamId(g.away_name);
     if (!homeId || !awayId || homeId === awayId) continue;
     games.push({
       key: `f${g.id}`,
@@ -260,38 +298,85 @@ export async function getWidgetData(league: WidgetLeague) {
       homeScore: g.home_score,
       awayScore: g.away_score,
       url: fibaGameUrl(g.id),
+      timeKnown: true,
+      round: g.starts_at ? leagueRound(league.competitionId, teams.get(homeId)!.name, teams.get(awayId)!.name, g.starts_at) : null,
+      hall: null,
     });
   }
 
-  // Završene naše utakmice lige s rezultatom: ista FIBA utakmica (veza ili isti par ±3 dana) dobija naš rezultat, ostale se dodaju
-  for (const m of matchRows) {
-    if (m.kind !== "league" || m.status !== "finished" || m.home_score == null || m.away_score == null) continue;
-    if (!teams.has(m.home_team_id) || !teams.has(m.away_team_id)) continue;
-    const score = new Map([[m.home_team_id, m.home_score], [m.away_team_id, m.away_score]]);
-    const same = games.find(
-      (g) =>
-        (m.fiba_game_id != null && g.fibaId === m.fiba_game_id) ||
-        (score.has(g.homeId) && score.has(g.awayId) && g.startsAt != null && Math.abs(Date.parse(g.startsAt) - Date.parse(m.starts_at)) <= 3 * DAY_MS),
-    );
+  // 2. Naša baza i ručno provjereni rezultati. Rezultat iz baze ima prednost nad FIBA (registrovan rezultat); zakazana
+  // naša utakmica (delegira je KSKS) daje tačan termin, kolo i dvoranu. Ista utakmica = veza ili isti par ±3 dana.
+  const ours = [
+    ...matchRows.map((m) => ({ ...m, timeKnown: true, hall: m.hall?.name ?? null })),
+    ...manualRows.map((m) => ({ ...m, status: "finished" as const, kind: "league" as const, fiba_game_id: null, round: null, hall: null, timeKnown: m.time_known })),
+  ];
+  for (const m of ours) {
+    if (m.kind !== "league" || !teams.has(m.home_team_id) || !teams.has(m.away_team_id)) continue;
+    const finished = m.status === "finished" && m.home_score != null && m.away_score != null;
+    if (!finished && m.status !== "scheduled") continue;
+    const same = games.find((g) => (m.fiba_game_id != null && g.fibaId === m.fiba_game_id) || samePair(g, m.home_team_id, m.away_team_id, m.starts_at, 3));
     if (same) {
-      same.state = "finished";
-      same.homeScore = score.get(same.homeId)!;
-      same.awayScore = score.get(same.awayId)!;
-    } else {
-      games.push({
-        key: `m${m.home_team_id}${m.starts_at}`,
-        fibaId: null,
-        homeId: m.home_team_id,
-        awayId: m.away_team_id,
-        startsAt: m.starts_at,
-        state: "finished",
-        home: teams.get(m.home_team_id)!,
-        away: teams.get(m.away_team_id)!,
-        homeScore: m.home_score,
-        awayScore: m.away_score,
-        url: null,
-      });
+      if (finished) {
+        const score = new Map([[m.home_team_id, m.home_score!], [m.away_team_id, m.away_score!]]);
+        same.state = "finished";
+        same.homeScore = score.get(same.homeId)!;
+        same.awayScore = score.get(same.awayId)!;
+      } else if (same.state === "scheduled") {
+        same.startsAt = m.starts_at;
+      }
+      same.round ??= m.round;
+      same.hall ??= m.hall;
+      continue;
     }
+    games.push({
+      key: `m${m.home_team_id}${m.starts_at}`,
+      fibaId: null,
+      homeId: m.home_team_id,
+      awayId: m.away_team_id,
+      startsAt: m.starts_at,
+      state: finished ? "finished" : "scheduled",
+      home: teams.get(m.home_team_id)!,
+      away: teams.get(m.away_team_id)!,
+      homeScore: finished ? m.home_score : null,
+      awayScore: finished ? m.away_score : null,
+      url: null,
+      timeKnown: m.timeKnown,
+      round: m.round,
+      hall: m.hall,
+    });
+  }
+
+  // 3. Službeni raspored saveza (A2 jug, A1 žene): kolo i dvorana za poznate utakmice, a buduće kojih još nema ni na FIBA
+  // ni kod nas se dodaju s terminom kola (bez sata dok ga savez ne objavi). Par koji je odigran ±45 dana nije budući.
+  const today = isoToSarajevo(new Date().toISOString()).date;
+  for (const f of LEAGUE_FIXTURES[league.competitionId] ?? []) {
+    const homeId = teamId(f.home);
+    const awayId = teamId(f.away);
+    if (!homeId || !awayId) continue;
+    const at = sarajevoToISO(f.date, f.time || "12:00");
+    const same = games.find((g) => samePair(g, homeId, awayId, at, 45));
+    if (same) {
+      same.round ??= f.round;
+      same.hall ??= same.homeId === homeId ? f.hall : null;
+      continue;
+    }
+    if (f.date < today) continue;
+    games.push({
+      key: `r${f.number}`,
+      fibaId: null,
+      homeId,
+      awayId,
+      startsAt: at,
+      state: "scheduled",
+      home: teams.get(homeId)!,
+      away: teams.get(awayId)!,
+      homeScore: null,
+      awayScore: null,
+      url: null,
+      timeKnown: Boolean(f.time),
+      round: f.round,
+      hall: f.hall,
+    });
   }
 
   const standings = computeStandings(
@@ -301,7 +386,19 @@ export async function getWidgetData(league: WidgetLeague) {
 
   return {
     teamCount: teamRows.length,
-    games: games.map((g): WidgetGame => ({ key: g.key, startsAt: g.startsAt, state: g.state, home: g.home, away: g.away, homeScore: g.homeScore, awayScore: g.awayScore, url: g.url })),
+    games: games.map((g): WidgetGame => ({
+      key: g.key,
+      startsAt: g.startsAt,
+      state: g.state,
+      home: g.home,
+      away: g.away,
+      homeScore: g.homeScore,
+      awayScore: g.awayScore,
+      url: g.url,
+      timeKnown: g.timeKnown,
+      round: g.round,
+      hall: g.hall,
+    })),
     standings,
   };
 }

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CodeXml, ExternalLink } from "lucide-react";
+import { CodeXml, Download, ExternalLink, FileText } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { CopyBlock } from "@/app/(app)/postavke/token-form";
 import { Skeleton, Text } from "@/components/skeleton";
@@ -30,11 +30,31 @@ export default function WidgetsPage({ searchParams }: { searchParams: SearchPara
       <PageHeader
         icon={<CodeXml />}
         title="Widgeti"
-        subtitle="Rezultati i tabela liga za ugradnju na druge stranice (npr. portal BHbasket). Utakmice s FIBA LiveStats i iz naše baze, vezane za ekipe takmičenja; osvježavaju se same."
-      />
+        subtitle="Rezultati, raspored i tabela liga za ugradnju na druge stranice (npr. portal BHbasket). Utakmice s FIBA LiveStats i iz naše baze, vezane za ekipe takmičenja; osvježavaju se same."
+      >
+        <Suspense fallback={null}>
+          <PdfButtons searchParams={searchParams} />
+        </Suspense>
+      </PageHeader>
       <Suspense fallback={<Skeleton className="flex flex-col gap-4"><Text w="w-72" /><Text w="w-96" /></Skeleton>}>
         <Widgets searchParams={searchParams} />
       </Suspense>
+    </>
+  );
+}
+
+/** PDF uputstvo (šta je koja opcija, kako se ugrađuje, gotov kod za sve lige) u izabranom dizajnu, temi i boji */
+async function PdfButtons({ searchParams }: { searchParams: SearchParams }) {
+  const o = widgetOptions(await searchParams);
+  const q = new URLSearchParams({ dizajn: o.design, tema: o.theme, boja: o.accent });
+  return (
+    <>
+      <a href={`/admin/widgeti/pdf?${q}`} target="_blank" rel="noopener" className={buttonClass("secondary", "h-10 text-[14px]")}>
+        <FileText className="size-4" /> Pregled PDF
+      </a>
+      <a href={`/admin/widgeti/pdf?${q}&preuzmi`} className={buttonClass("primary", "h-10 text-[14px]")}>
+        <Download className="size-4" /> Preuzmi PDF
+      </a>
     </>
   );
 }
@@ -113,7 +133,7 @@ async function Widgets({ searchParams }: { searchParams: SearchParams }) {
           <div>
             <SectionTitle>Kod za ugradnju</SectionTitle>
             <p className="text-[14px] leading-relaxed text-fg-muted">
-              Zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Unutar widgeta se prebacuje između rezultata i tabele; ovdje izabrani prikaz se otvara prvi.
+              Zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Unutar widgeta se prebacuje između rezultata, rasporeda i tabele; ovdje izabrani prikaz se otvara prvi.
             </p>
             <CopyBlock text={widgetEmbed(league, o)} />
           </div>
@@ -133,7 +153,7 @@ async function Widgets({ searchParams }: { searchParams: SearchParams }) {
           {WIDGET_DESIGNS.map((d) => {
             const preview = { ...o, design: d.key };
             return (
-              <div key={d.key} className={cx("flex flex-col gap-2", d.key === "traka" && "md:col-span-2 xl:col-span-3")}>
+              <div key={d.key} className={cx("flex min-w-0 flex-col gap-2", d.key === "traka" && "md:col-span-2 xl:col-span-3")}>
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-[15px] font-semibold">{d.label}</h3>
                   <Link href={href({ design: d.key })} className={buttonClass(d.key === o.design ? "primary" : "secondary", "h-8 text-[12px]")}>
@@ -173,7 +193,7 @@ function message(o: WidgetOptions) {
   ).join("\n\n");
   return `Poštovani,
 
-šaljemo widgete s rezultatima i tabelom liga. Kod (iframe) se zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Rezultati se osvježavaju sami, uključujući utakmice uživo, a klik na utakmicu otvara statistiku na FIBA LiveStats. Unutar widgeta se bira prikaz: Rezultati ili Tabela.
+šaljemo widgete s rezultatima, rasporedom i tabelom liga. Kod (iframe) se zalijepi u HTML stranice (WordPress: blok „Custom HTML“). Rezultati se osvježavaju sami, uključujući utakmice uživo, a klik na utakmicu otvara statistiku na FIBA LiveStats. Unutar widgeta se bira prikaz: Rezultati, Raspored (naredne utakmice s terminom i dvoranom) ili Tabela.
 
 ${leagues}
 

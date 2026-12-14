@@ -1,4 +1,4 @@
-// Widgeti za ugradnju na druge stranice (npr. portal BHbasket): rezultati i tabela jedne seniorske lige,
+// Widgeti za ugradnju na druge stranice (npr. portal BHbasket): rezultati, raspored i tabela jedne seniorske lige,
 // kao iframe na /widget/<liga>. Izvor je FIBA LiveStats (sve utakmice lige, ne samo one koje delegira KSKS);
 // ekipe se vežu za naše takmičenje tekuće sezone (`competitionId`): FIBA takmičenje 50201 miješa A1 s grupama A2 sjever
 // i zapad, a ista ekipa zna imati dva FIBA naziva ("Turbina" / "KK Turbina", "Drina Betin" / "Drina Princip").
@@ -15,6 +15,7 @@ export type WidgetLeague = (typeof WIDGET_LEAGUES)[number];
 
 export const WIDGET_VIEWS = [
   { key: "rezultati", label: "Rezultati" },
+  { key: "raspored", label: "Raspored" },
   { key: "tabela", label: "Tabela" },
 ] as const;
 
@@ -88,10 +89,10 @@ export function widgetPath(slug: string, options: Partial<WidgetOptions> = {}) {
 export function widgetHeight({ design, view }: Pick<WidgetOptions, "design" | "view">) {
   if (design === "traka") return 176;
   const heights: Record<Exclude<WidgetDesign, "traka">, Record<WidgetView, number>> = {
-    lista: { rezultati: 760, tabela: 700 },
-    kartice: { rezultati: 900, tabela: 760 },
-    semafor: { rezultati: 760, tabela: 720 },
-    minimal: { rezultati: 520, tabela: 520 },
+    lista: { rezultati: 760, raspored: 760, tabela: 700 },
+    kartice: { rezultati: 900, raspored: 900, tabela: 760 },
+    semafor: { rezultati: 760, raspored: 760, tabela: 720 },
+    minimal: { rezultati: 520, raspored: 520, tabela: 520 },
   };
   return heights[design][view];
 }
