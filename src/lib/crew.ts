@@ -7,6 +7,12 @@ import type { Position } from "@/lib/format";
 /** Seniorska takmičenja: delegiranje da, tabela i kotizacija ne (vodi ih viši savez) */
 export const SENIOR_CATEGORIES = ["seniori", "seniorke"] as const;
 
+/** Kategorije Omladinske lige KS, redom */
+export const YOUTH_LEAGUE_CATEGORIES = ["juniori", "kadeti", "kadetkinje", "pioniri", "pionirke", "minibasket", "unobasket"];
+/** Takmičenje Omladinske lige KS; ŽOL i WABA imaju iste kategorije (pionirke, kadetkinje), ali nisu dio lige */
+export const isYouthLeague = (c: { name: string; category: string }) =>
+  YOUTH_LEAGUE_CATEGORIES.includes(c.category) && !/^(?:ŽOL|WABA)\b/.test(c.name);
+
 export type Crew = {
   /** Sudije se delegiraju (seniori: ponekad samo sto) */
   referees: boolean;

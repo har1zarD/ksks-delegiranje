@@ -3,57 +3,72 @@ import { Suspense } from "react";
 import { ChevronRight, GitBranch, Layers } from "lucide-react";
 import { CompetitionLogo } from "@/components/competition-logo";
 import { getCompetitionsOverview } from "@/lib/data/results";
-import { Bone, ButtonSkeleton, FieldSkeleton, Skeleton, Text, times } from "@/components/skeleton";
-import { Empty, Field, PageHeader, Panel, Rows, ROWS, SectionTitle } from "@/components/ui";
-import { SENIOR_CATEGORIES } from "@/lib/crew";
+import { Bone, ButtonSkeleton, FieldSkeleton, SegmentsSkeleton, Skeleton, Text, times } from "@/components/skeleton";
+import { Empty, Field, PageHeader, Panel, Rows, ROWS, SectionTitle, Segment, Segments } from "@/components/ui";
+import { isYouthLeague, SENIOR_CATEGORIES } from "@/lib/crew";
 import { ActionForm, Check } from "./action-form";
 import { createSystemA } from "./actions";
 
 export const metadata = { title: "Takmičenja — KSKS" };
 
-export default function CompetitionsPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** Prvi filter: Omladinska liga KS i A2 liga jug; ostala takmičenja pod "Ostala takmičenja" */
+const isMain = (c: { name: string; category: string }) => isYouthLeague(c) || /^A2 liga jug\b/.test(c.name);
+
+export default function CompetitionsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <PageHeader icon={<Layers />} title="Takmičenja" subtitle="Lige tekuće sezone, njihove ekipe, raspored i faze." />
       <Suspense fallback={<CompetitionsSkeleton />}>
-        <Competitions />
+        <Competitions searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Competitions() {
-  const competitions = await getCompetitionsOverview();
+async function Competitions({ searchParams }: { searchParams: SearchParams }) {
+  const [all, sp] = await Promise.all([getCompetitionsOverview(), searchParams]);
+  const others = sp.prikaz === "ostala";
+  // Faza ide uz svoje takmičenje
+  const main = new Set(all.filter((c) => !c.parent_id && isMain(c)).map((c) => c.id));
+  const competitions = all.filter((c) => main.has(c.parent_id ?? c.id) !== others);
   // Sistem A pravi se iz omladinskih liga (seniorske nemaju tabelu u aplikaciji)
-  const leagues = competitions.filter((c) => !c.parent_id && !(SENIOR_CATEGORIES as readonly string[]).includes(c.category));
+  const leagues = all.filter((c) => !c.parent_id && !(SENIOR_CATEGORIES as readonly string[]).includes(c.category));
 
-  if (competitions.length === 0) return <Empty icon={<Layers />}>Nema takmičenja u tekućoj sezoni.</Empty>;
+  if (all.length === 0) return <Empty icon={<Layers />}>Nema takmičenja u tekućoj sezoni.</Empty>;
 
   return (
     <div className="flex flex-col gap-12">
-      <Rows>
-        {competitions.map((c) => (
-          <li key={c.id}>
-            <Link href={`/admin/takmicenja/${c.id}`} className="-mx-4 flex items-center gap-4 px-4 py-4 transition-colors hover:bg-panel-2 sm:-mx-6 sm:px-6">
-              <CompetitionLogo name={c.name} category={c.category} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  {c.parent_id && <GitBranch className="size-4 shrink-0 text-brand" aria-label="Faza" />}
-                  <span className="truncate font-display text-[22px] font-semibold leading-tight">{c.name}</span>
+      <div className="flex flex-col gap-4">
+        <Segments full>
+          <Segment href="/admin/takmicenja" active={!others}>Omladinska liga i A2 jug</Segment>
+          <Segment href="/admin/takmicenja?prikaz=ostala" active={others}>Ostala takmičenja</Segment>
+        </Segments>
+        <Rows>
+          {competitions.map((c) => (
+            <li key={c.id}>
+              <Link href={`/admin/takmicenja/${c.id}`} className="-mx-4 flex items-center gap-4 px-4 py-4 transition-colors hover:bg-panel-2 sm:-mx-6 sm:px-6">
+                <CompetitionLogo name={c.name} category={c.category} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    {c.parent_id && <GitBranch className="size-4 shrink-0 text-brand" aria-label="Faza" />}
+                    <span className="truncate font-display text-[22px] font-semibold leading-tight">{c.name}</span>
+                  </div>
+                  {c.format && <p className="mt-1 line-clamp-2 text-[13px] text-fg-muted">{c.format}</p>}
                 </div>
-                {c.format && <p className="mt-1 line-clamp-2 text-[13px] text-fg-muted">{c.format}</p>}
-              </div>
-              <div className="flex shrink-0 gap-4 text-center sm:gap-6">
-                <Count value={c.teamCount} label="ekipa" />
-                <Count value={c.matchCount} label="utakmica" />
-              </div>
-              <ChevronRight className="hidden size-5 shrink-0 text-fg-faint sm:block" />
-            </Link>
-          </li>
-        ))}
-      </Rows>
+                <div className="flex shrink-0 gap-4 text-center sm:gap-6">
+                  <Count value={c.teamCount} label="ekipa" />
+                  <Count value={c.matchCount} label="utakmica" />
+                </div>
+                <ChevronRight className="hidden size-5 shrink-0 text-fg-faint sm:block" />
+              </Link>
+            </li>
+          ))}
+        </Rows>
+      </div>
 
-      {leagues.length > 0 && (
+      {!others && leagues.length > 0 && (
         <section>
           <SectionTitle icon={<GitBranch />}>Sistem A</SectionTitle>
           <Panel className="py-4 sm:py-6">
@@ -96,26 +111,29 @@ function Count({ value, label }: { value: number; label: string }) {
 function CompetitionsSkeleton() {
   return (
     <Skeleton className="flex flex-col gap-12">
-      <ul className={ROWS}>
-        {times(6, (i) => (
-          <li key={i} className="flex items-center gap-4 py-4">
-            <Bone className="h-8 w-12 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <Text className="font-display text-[22px] font-semibold leading-tight" w={i % 2 ? "w-44" : "w-56"} />
-              <Text className="mt-1 text-[13px]" w="w-64" />
-            </div>
-            <div className="flex shrink-0 gap-4 text-center sm:gap-6">
-              {times(2, (j) => (
-                <div key={j} className="flex min-w-10 flex-col items-center">
-                  <Text className="scoreboard text-[26px] font-semibold leading-none" w="w-7" />
-                  <Text className="mt-1 text-[11px] font-semibold" w={j ? "w-12" : "w-8"} />
-                </div>
-              ))}
-            </div>
-            <Bone className="hidden size-5 shrink-0 sm:block" />
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-col gap-4">
+        <SegmentsSkeleton widths={["w-44", "w-36"]} full />
+        <ul className={ROWS}>
+          {times(6, (i) => (
+            <li key={i} className="flex items-center gap-4 py-4">
+              <Bone className="h-8 w-12 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <Text className="font-display text-[22px] font-semibold leading-tight" w={i % 2 ? "w-44" : "w-56"} />
+                <Text className="mt-1 text-[13px]" w="w-64" />
+              </div>
+              <div className="flex shrink-0 gap-4 text-center sm:gap-6">
+                {times(2, (j) => (
+                  <div key={j} className="flex min-w-10 flex-col items-center">
+                    <Text className="scoreboard text-[26px] font-semibold leading-none" w="w-7" />
+                    <Text className="mt-1 text-[11px] font-semibold" w={j ? "w-12" : "w-8"} />
+                  </div>
+                ))}
+              </div>
+              <Bone className="hidden size-5 shrink-0 sm:block" />
+            </li>
+          ))}
+        </ul>
+      </div>
       <section>
         <SectionTitle icon={<GitBranch />}>Sistem A</SectionTitle>
         <Panel className="py-4 sm:py-6">

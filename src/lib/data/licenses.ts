@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homeFor, requireRole } from "@/lib/auth";
 import { LIFE, TAG } from "@/lib/cache";
+import { isYouthLeague, YOUTH_LEAGUE_CATEGORIES } from "@/lib/crew";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rows } from "./db";
 
@@ -22,10 +23,6 @@ const CLUB = "club:clubs!license_folders_club_id_fkey ( id, name, short_name, lo
 const TEAM_COMPETITION = "competition:competitions!teams_competition_id_fkey!inner ( id, name, category, sort, parent_id, season:seasons!competitions_season_id_fkey!inner ( name, is_current ) )";
 const TEAM_CLUB = "club:clubs!teams_club_id_fkey ( id, name, short_name, logo_url )";
 
-/** Kategorije Omladinske lige KS, redom kako stoje u folderu */
-const YOUTH_ORDER = ["juniori", "kadeti", "kadetkinje", "pioniri", "pionirke", "minibasket", "unobasket"];
-/** ŽOL i WABA imaju iste kategorije (pionirke, kadetkinje), ali nisu dio lige */
-const isYouth = (c: { name: string; category: string }) => YOUTH_ORDER.includes(c.category) && !/^(?:ŽOL|WABA)\b/.test(c.name);
 /** Drugi red foldera: grupe 2 i unobasket */
 const youthTier = (name: string, category: string) => (category === "unobasket" || /\b(?:grupa|g)\s*2\b/i.test(name) ? 2 : 1);
 
@@ -43,7 +40,7 @@ async function folderRows() {
       .eq("competition.season.is_current", true)
       .is("competition.parent_id", null),
   ]);
-  const youthTeams = rows(teams).filter((t) => isYouth(t.competition));
+  const youthTeams = rows(teams).filter((t) => isYouthLeague(t.competition));
   const teamCount = new Map<string, number>();
   for (const t of youthTeams) {
     const key = `${t.competition_id}/${t.club_id}`;
@@ -95,7 +92,7 @@ const inFolder = (l: LicenseRow, f: FolderRow) =>
 
 function competitionOf(r: FolderRow) {
   const c = r.competition;
-  return { id: c.id, name: c.name, category: c.category, sort: c.sort, season: c.season?.name ?? null, youth: isYouth(c), tier: youthTier(c.name, c.category) };
+  return { id: c.id, name: c.name, category: c.category, sort: c.sort, season: c.season?.name ?? null, youth: isYouthLeague(c), tier: youthTier(c.name, c.category) };
 }
 
 function clubOf(r: FolderRow) {
@@ -124,7 +121,7 @@ async function licenseCompetitions() {
   const all = [...byCompetition.values()].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "bs"));
   const youth = all
     .filter((c) => c.youth)
-    .sort((a, b) => a.tier - b.tier || YOUTH_ORDER.indexOf(a.category) - YOUTH_ORDER.indexOf(b.category) || a.name.localeCompare(b.name, "bs"));
+    .sort((a, b) => a.tier - b.tier || YOUTH_LEAGUE_CATEGORIES.indexOf(a.category) - YOUTH_LEAGUE_CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name, "bs"));
   return { youth, others: all.filter((c) => !c.youth) };
 }
 
