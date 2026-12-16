@@ -16,6 +16,14 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** Prvi filter: Omladinska liga KS i A2 liga jug; ostala takmičenja pod "Ostala takmičenja" */
 const isMain = (c: { name: string; category: string }) => isYouthLeague(c) || /^A2 liga jug\b/.test(c.name);
 
+/** Redoslijed prvog filtera: grupa 1 (juniori → unobasket), grupa 2, djevojčice, pa A2 liga jug */
+function mainRank(c: { name: string; category: string }) {
+  if (!isYouthLeague(c)) return 99;
+  if (["kadetkinje", "pionirke"].includes(c.category) || /djevoj/i.test(c.name)) return 20 + ["kadetkinje", "pionirke", "minibasket"].indexOf(c.category);
+  if (/\b(?:grupa|g)\s*2\b/i.test(c.name)) return 10 + ["kadeti", "pioniri"].indexOf(c.category);
+  return ["juniori", "kadeti", "pioniri", "minibasket", "unobasket"].indexOf(c.category);
+}
+
 export default function CompetitionsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
@@ -32,7 +40,13 @@ async function Competitions({ searchParams }: { searchParams: SearchParams }) {
   const others = sp.prikaz === "ostala";
   // Faza ide uz svoje takmičenje
   const main = new Set(all.filter((c) => !c.parent_id && isMain(c)).map((c) => c.id));
-  const competitions = all.filter((c) => main.has(c.parent_id ?? c.id) !== others);
+  const filtered = all.filter((c) => main.has(c.parent_id ?? c.id) !== others);
+  const competitions = others
+    ? filtered
+    : filtered
+        .filter((c) => !c.parent_id)
+        .sort((a, b) => mainRank(a) - mainRank(b))
+        .flatMap((c) => [c, ...filtered.filter((p) => p.parent_id === c.id)]);
   // Sistem A pravi se iz omladinskih liga (seniorske nemaju tabelu u aplikaciji)
   const leagues = all.filter((c) => !c.parent_id && !(SENIOR_CATEGORIES as readonly string[]).includes(c.category));
 
