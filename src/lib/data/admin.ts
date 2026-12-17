@@ -110,34 +110,51 @@ function paymentOf(assignments: { status: AssignmentStatus; paid_at: string | nu
 
 /**
  * `people` = delegirani (prihvatili ili čekaju), redom pozicija; `notified` = nominacija im je poslana;
- * `unnotified` = delegirani koji još nisu obaviješteni (izmjene nakon aktiviranja)
+ * `unnotified` = delegirani koji još nisu obaviješteni (izmjene nakon aktiviranja);
+ * `replaced` = ko je prije njega odbio tu poziciju; `declined` = upražnjene pozicije na kojima je neko odbio (zadnji)
  */
 export type StaffingSummary = {
   missing: Position[];
   pending: number;
   unnotified: number;
-  people: { assignmentId: string; position: Position; profileId: string | null; name: string; accepted: boolean; notified: boolean }[];
+  people: { assignmentId: string; position: Position; profileId: string | null; name: string; accepted: boolean; notified: boolean; replaced: string | null }[];
+  declined: { position: Position; name: string; reason: string | null }[];
 };
+
+type Decline = { position: Position; reason: string | null; declined_at: string; profile: { full_name: string } | null };
 
 function staffing(
   crew: Crew,
   assignments: { id: string; position: Position; status: AssignmentStatus; notified_at: string | null; profile: { id: string; full_name: string } | null }[],
+  declines: Decline[] = [],
 ): StaffingSummary {
   const active = assignments.filter((a) => a.status === "pending" || a.status === "accepted");
+  // Odbijeni red se briše kad se nađe zamjena, pa je trajni trag assignment_declines (zadnje odbijanje po poziciji)
+  const lastDecline = new Map<Position, Decline>();
+  for (const d of [...declines].sort((a, b) => a.declined_at.localeCompare(b.declined_at))) lastDecline.set(d.position, d);
+  const missing = crewPositions(crew).filter((p) => !active.some((a) => a.position === p));
   return {
-    missing: crewPositions(crew).filter((p) => !active.some((a) => a.position === p)),
+    missing,
+    declined: missing.flatMap((p) => {
+      const d = lastDecline.get(p);
+      return d?.profile ? [{ position: p, name: d.profile.full_name, reason: d.reason }] : [];
+    }),
     pending: active.filter((a) => a.status === "pending").length,
     unnotified: active.filter((a) => !a.notified_at).length,
     people: active
       .sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position))
-      .map((a) => ({
-        assignmentId: a.id,
-        position: a.position,
-        profileId: a.profile?.id ?? null,
-        name: a.profile?.full_name ?? "—",
-        accepted: a.status === "accepted",
-        notified: Boolean(a.notified_at),
-      })),
+      .map((a) => {
+        const before = lastDecline.get(a.position)?.profile?.full_name ?? null;
+        return {
+          assignmentId: a.id,
+          position: a.position,
+          profileId: a.profile?.id ?? null,
+          name: a.profile?.full_name ?? "—",
+          accepted: a.status === "accepted",
+          notified: Boolean(a.notified_at),
+          replaced: before && before !== a.profile?.full_name ? before : null,
+        };
+      }),
   };
 }
 
@@ -202,10 +219,10 @@ export async function getAdminMatches(opts: { when: "upcoming" | "past"; competi
     })
     .filter((m) => !windowEnd || m.starts_at < windowEnd)
     .slice(0, MATCH_LIMIT)
-    .map(({ assignments, ...m }) => ({
+    .map(({ assignments, declines, ...m }) => ({
       ...m,
       crew: crewOf(m),
-      staffing: staffing(crewOf(m), assignments),
+      staffing: staffing(crewOf(m), assignments, declines),
       slots: crewSlots(crewOf(m), assignments),
       payment: paymentOf(assignments),
       // Ručne naknade delegiranja (trošak utakmice)
@@ -258,10 +275,10 @@ export function overviewEnd(now = Date.now()) {
 export async function getActivatedMatches() {
   await requireRole("admin");
   const end = overviewEnd();
-  return (await activatedPool()).filter((m) => m.starts_at < end).map(({ assignments, ...m }) => ({
+  return (await activatedPool()).filter((m) => m.starts_at < end).map(({ assignments, declines, ...m }) => ({
     ...m,
     crew: crewOf(m),
-    staffing: staffing(crewOf(m), assignments),
+    staffing: staffing(crewOf(m), assignments, declines),
     slots: crewSlots(crewOf(m), assignments),
   }));
 }

@@ -1,6 +1,6 @@
-import { Check, Clock, Mail, MailCheck, MailX, Radio } from "lucide-react";
+import { Check, Clock, Mail, MailCheck, MailX, Radio, X } from "lucide-react";
 import type { StaffingSummary } from "@/lib/data/admin";
-import { positionName } from "@/lib/format";
+import { POSITION_ORDER, positionName } from "@/lib/format";
 import { cx, Status } from "@/components/ui";
 import { MatchLabel, type MatchSummary } from "@/components/match-line";
 
@@ -96,37 +96,85 @@ function AnswerIcon({ accepted }: { accepted: boolean }) {
   );
 }
 
+/** Odbio nominaciju (pozicija još nije popunjena) */
+function DeclinedIcon() {
+  return (
+    <span className="grid size-4 shrink-0 place-items-center rounded-full bg-orange text-white" title="Odbio nominaciju">
+      <X className="size-2.5" strokeWidth={4} aria-hidden="true" />
+    </span>
+  );
+}
+
+/** Pozicija bez ikoga */
+function EmptyIcon() {
+  return <span className="size-4 shrink-0 rounded-full border border-dashed border-fg-faint" title="Nedostaje" aria-hidden="true" />;
+}
+
 /**
  * Delegirani na utakmici (stanje i email su u jezičku na vrhu kartice; `sm:pt-5` = tabela ne ide pod jezičak).
+ * Upražnjena pozicija ostaje u listi: ko je odbio (narandžasto, precrtano) ili "Nedostaje"; zamjena ima "umjesto …".
  * Telefon: imena u red ("Velić H.").
  * Od `sm`: mala tabela (pozicija | stanje | ime), iste širine u svakom redu liste pa su kolone poravnate.
  */
 export function StaffingCrew({ staffing, digital, tabbed = true }: { staffing: StaffingSummary; digital?: boolean | null; tabbed?: boolean }) {
-  const { people } = staffing;
-  if (people.length === 0) return null;
+  const { people, missing, declined } = staffing;
+  if (people.length === 0 && declined.length === 0) return null;
+  const open = missing.map((position) => ({ position, declined: declined.find((d) => d.position === position) ?? null }));
+  const rows = [
+    ...people.map((p) => ({ kind: "person" as const, position: p.position, p })),
+    ...open.map((o) => ({ kind: "open" as const, position: o.position, d: o.declined })),
+  ].sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position));
   return (
     // `tabbed`: od sm mjesto ispod jezička stanja (StaffingTab)
     <div className={cx("sm:w-72", tabbed && "sm:pt-5")}>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] sm:hidden">
-        {people.map((p) => (
-          <li key={p.position} className="flex items-center gap-1.5" title={`${p.name}, ${positionName(p.position, digital)}`}>
-            <AnswerIcon accepted={p.accepted} />
-            <span className={cx("whitespace-nowrap", p.accepted ? "font-medium text-fg" : "text-fg-muted")}>
-              {shortName(p.name)}
-              <span className="sr-only">{p.accepted ? ", potvrdio" : ", čeka odgovor"}</span>
-            </span>
-          </li>
-        ))}
+        {rows.map((r) =>
+          r.kind === "person" ? (
+            <li key={r.position} className="flex items-center gap-1.5" title={`${r.p.name}, ${positionName(r.position, digital)}${r.p.replaced ? ` (umjesto ${r.p.replaced})` : ""}`}>
+              <AnswerIcon accepted={r.p.accepted} />
+              <span className={cx("whitespace-nowrap", r.p.accepted ? "font-medium text-fg" : "text-fg-muted")}>
+                {shortName(r.p.name)}
+                <span className="sr-only">{r.p.accepted ? ", potvrdio" : ", čeka odgovor"}</span>
+              </span>
+            </li>
+          ) : (
+            <li key={r.position} className="flex items-center gap-1.5" title={r.d ? `${r.d.name} odbio: ${r.d.reason ?? ""}` : `Nedostaje: ${positionName(r.position, digital)}`}>
+              {r.d ? <DeclinedIcon /> : <EmptyIcon />}
+              <span className={cx("whitespace-nowrap", r.d ? "text-orange line-through" : "text-fg-faint")}>
+                {r.d ? shortName(r.d.name) : positionName(r.position, digital)}
+                <span className="sr-only">{r.d ? ", odbio" : ", nedostaje"}</span>
+              </span>
+            </li>
+          ),
+        )}
       </ul>
       <ul className="hidden grid-cols-[6.5rem_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-[13px] sm:grid">
-        {people.map((p) => (
-          <li key={p.position} className="col-span-3 grid grid-cols-subgrid items-center">
-            <span className="truncate text-[12px] text-fg-faint">{positionName(p.position, digital)}</span>
-            <AnswerIcon accepted={p.accepted} />
-            <span className={cx("truncate", p.accepted ? "font-medium text-fg" : "text-fg-muted")}>
-              {p.name}
-              <span className="sr-only">{p.accepted ? ", potvrdio" : ", čeka odgovor"}</span>
-            </span>
+        {rows.map((r) => (
+          <li key={r.position} className="col-span-3 grid grid-cols-subgrid items-center">
+            <span className="truncate text-[12px] text-fg-faint">{positionName(r.position, digital)}</span>
+            {r.kind === "person" ? (
+              <>
+                <AnswerIcon accepted={r.p.accepted} />
+                <span className={cx("truncate", r.p.accepted ? "font-medium text-fg" : "text-fg-muted")} title={r.p.replaced ? `${r.p.name} umjesto ${r.p.replaced}` : r.p.name}>
+                  {r.p.name}
+                  {r.p.replaced && <span className="text-[12px] font-normal text-fg-faint"> · umjesto {shortName(r.p.replaced)}</span>}
+                  <span className="sr-only">{r.p.accepted ? ", potvrdio" : ", čeka odgovor"}</span>
+                </span>
+              </>
+            ) : r.d ? (
+              <>
+                <DeclinedIcon />
+                <span className="truncate text-orange" title={`Odbio: ${r.d.reason ?? ""}`}>
+                  <span className="line-through">{r.d.name}</span>
+                  <span className="text-[12px]"> · odbio</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <EmptyIcon />
+                <span className="truncate text-fg-faint">Nedostaje</span>
+              </>
+            )}
           </li>
         ))}
       </ul>

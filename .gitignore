@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Radni fajlovi uvoza (podaci su u bazi i Storageu)
 /output/
+
+# Lokalna pravila delegiranja (ne ide u git)
+/pravila-delegiranja.md
