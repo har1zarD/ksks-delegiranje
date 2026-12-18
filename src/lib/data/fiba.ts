@@ -20,14 +20,27 @@ import { row, rows } from "./db";
 const GAME_COLUMNS =
   "id, competition_id, category, starts_at, status, live, home_name, away_name, home_logo, away_logo, home_score, away_score, stream_key" as const;
 
-const LINKED_MATCH = "id, number, starts_at, fiba_game_id, fiba_stream_key, competition:competitions!matches_competition_id_fkey ( name, short_name )" as const;
+const LINKED_MATCH = "id, number, starts_at, status, home_score, away_score, fiba_game_id, fiba_stream_key, fiba_swapped, competition:competitions!matches_competition_id_fkey ( name, short_name )" as const;
 
 export type FibaGameRow = Omit<FibaFeedGame, "starts_at" | "competition_id"> & {
   starts_at: string | null;
   competition_id: number | null;
   category: string | null;
   stream_key?: string | null;
+  /** "app": FIBA utakmicu nije zaključila, rezultat je iz naše povezane utakmice (bez FIBA statistike) */
+  score_source?: "app";
 };
+
+/** PostgREST vraća najviše 1000 redova po upitu, pa se čita po stranicama (upit mora imati stabilan redoslijed) */
+async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const PAGE = 1000;
+  const all: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const data = rows(await page(offset, offset + PAGE - 1));
+    all.push(...data);
+    if (data.length < PAGE) return all;
+  }
+}
 
 async function clubLogos(): Promise<Record<string, string>> {
   "use cache: remote";
@@ -134,8 +147,9 @@ async function storedGames() {
   "use cache: remote";
   cacheLife(LIFE.fiba);
   cacheTag(TAG.fiba);
-  return rows(
-    await createAdminClient().from("fiba_games").select(GAME_COLUMNS).order("starts_at", { ascending: false, nullsFirst: false }).limit(1000),
+  const db = createAdminClient();
+  return allPages((from, to) =>
+    db.from("fiba_games").select(GAME_COLUMNS).order("starts_at", { ascending: false, nullsFirst: false }).order("id").range(from, to),
   );
 }
 
@@ -182,7 +196,23 @@ async function mergedGames() {
     });
   }
   const matchOf = new Map(linked.map((m) => [m.fiba_game_id!, m]));
-  return [...byId.values()].map((g) => ({ ...withClubLogos(g, logos), match: matchOf.get(g.id) ?? null }));
+  return [...byId.values()].map((g) => {
+    const match = matchOf.get(g.id) ?? null;
+    // FIBA utakmicu nikad nije zaključila (zapisničar nije završio LiveStats), a naša povezana utakmica ima rezultat:
+    // rezultat iz aplikacije (FIBA domaćin je naš gost kad je fiba_swapped), da utakmica ne visi u rasporedu i uđe u tabelu
+    const appScore = match?.status === "finished" && match.home_score != null && match.away_score != null && feedState(g.status, g.live, g.starts_at) !== "finished";
+    const game: FibaGameRow = appScore
+      ? {
+          ...g,
+          status: "COMPLETE",
+          live: false,
+          home_score: match.fiba_swapped ? match.away_score : match.home_score,
+          away_score: match.fiba_swapped ? match.home_score : match.away_score,
+          score_source: "app",
+        }
+      : g;
+    return { ...withClubLogos(game, logos), match };
+  });
 }
 
 // ───────── Javni widget (bez prijave, vidi src/lib/widgets.ts) ─────────
@@ -555,7 +585,8 @@ async function teamGames() {
   "use cache: remote";
   cacheLife(LIFE.reference);
   cacheTag(TAG.fiba);
-  return rows(await createAdminClient().from("fiba_team_games").select(TEAM_GAME).limit(5000));
+  const db = createAdminClient();
+  return allPages((from, to) => db.from("fiba_team_games").select(TEAM_GAME).order("game_id").order("side").range(from, to));
 }
 
 /** Prosjeci igrača jedne kategorije u sezoni (pogled fiba_player_season) */
@@ -563,7 +594,10 @@ async function seasonRows(category: string, season: string) {
   "use cache: remote";
   cacheLife(LIFE.reference);
   cacheTag(TAG.fiba);
-  return rows(await createAdminClient().from("fiba_player_season").select("*").eq("category", category).eq("season", season).limit(5000));
+  const db = createAdminClient();
+  return allPages((from, to) =>
+    db.from("fiba_player_season").select("*").eq("category", category).eq("season", season).order("player_id").range(from, to),
+  );
 }
 
 /** Sve utakmice jednog igrača, najnovija prva */
@@ -584,13 +618,16 @@ async function teamPlayerLines(category: string, teamName: string) {
   "use cache: remote";
   cacheLife(LIFE.reference);
   cacheTag(TAG.fiba);
-  return rows(
-    await createAdminClient()
+  const db = createAdminClient();
+  return allPages((from, to) =>
+    db
       .from("fiba_player_games")
       .select(`${PLAYER_GAME}, game:fiba_games!inner ( id, category, starts_at )`)
       .eq("team_name", teamName)
       .eq("game.category", category)
-      .limit(5000),
+      .order("game_id")
+      .order("player_id")
+      .range(from, to),
   );
 }
 
