@@ -10,6 +10,7 @@ import { CrewList, CrewListSkeleton } from "@/components/crew-list";
 import { Button, buttonClass, cx, SectionTitle, Status } from "@/components/ui";
 import { setStatus } from "./actions";
 import { BiltenForm } from "./bilten-form";
+import { AdminScoreForm } from "./admin-score-form";
 import { FinalScoreForm } from "./final-score-form";
 import { QuarterScoreForm } from "./quarter-score-form";
 import { FinishButton } from "./finish-button";
@@ -66,8 +67,10 @@ async function Match({ params }: { params: Params }) {
   // Rezultat upisuje pomoćni sudija (kad nema komesara); na Minibasketu sudije ili pomoćne sudije. Smiju ga ispraviti ili poništiti još 24 sata nakon upisa
   const crewScores = !isAdmin && (quarters ? isTable || isReferee : isTable && !match.has_commissioner);
   const undoUntil = crewScores && match.status === "finished" ? scoreUndoUntil(match.score_entered_at) : null;
-  // Upisuju rezultat dok ga nema (i kad je sudija već označio utakmicu završenom) ili dok traje rok za ispravku
-  const canFinal = !fiba && open && (isAdmin ? finalOnly : crewScores && (match.home_score == null || undoUntil !== null));
+  // Savez ručno upisuje četvrtine i konačni rezultat (i za odgođenu utakmicu); Minibasket i Unobasket imaju svoje forme
+  const adminScore = isAdmin && !fiba && !quarters && match.competition?.category !== "unobasket";
+  // Upisuju rezultat dok ga nema (i kad je sudija već označio utakmicu završenom) ili dok traje rok za ispravku; savez uvijek
+  const canFinal = !fiba && (isAdmin ? finalOnly && !adminScore : open && crewScores && (match.home_score == null || undoUntil !== null));
   // Zaključavanje bez unosa rezultata: sudije i sto na svojoj stranici, savez uvijek; utakmicu u toku završava komesar
   const canLock = open && match.status !== "finished" && (isAdmin || ((isReferee || isTable) && match.status !== "live"));
   // Slike zapisnika: savez, komesar, pomoćne sudije i sudije (svi prihvaćeni na utakmici)
@@ -111,7 +114,7 @@ async function Match({ params }: { params: Params }) {
               homeLogoUrl={match.home?.club?.logo_url ?? null}
               awayLogoUrl={match.away?.club?.logo_url ?? null}
               initial={periods}
-              canEdit={!fiba && (isAdmin ? open : isCommissioner && match.status === "live")}
+              canEdit={!fiba && (isAdmin ? open && (!adminScore || match.status === "live") : isCommissioner && match.status === "live")}
             />
           )}
           {fiba && (
@@ -220,10 +223,26 @@ async function Match({ params }: { params: Params }) {
                 />
               </div>
             )}
+            {adminScore && (
+              <div>
+                <h3 className="mb-3 text-[13px] font-semibold text-fg-muted">Rezultat sa zapisnika (savez)</h3>
+                <AdminScoreForm
+                  key={match.home_score == null ? "new" : "entered"}
+                  matchId={match.id}
+                  homeName={homeName}
+                  awayName={awayName}
+                  homeLogoUrl={match.home?.club?.logo_url ?? null}
+                  awayLogoUrl={match.away?.club?.logo_url ?? null}
+                  periods={periods}
+                  home={match.home_score}
+                  away={match.away_score}
+                />
+              </div>
+            )}
             {!fiba && crewScores && open && !canFinal && (
               <p className="text-[14px] text-fg-muted">Rezultat je upisan i utakmica je završena. Za ispravku se javi savezu.</p>
             )}
-            <div className={cx(canFinal && "border-t border-line pt-5")}>
+            <div className={cx((canFinal || adminScore) && "border-t border-line pt-5")}>
               <h3 className="mb-3 text-[13px] font-semibold text-fg-muted">
                 Slike zapisnika, statistike i sl. <span className="font-normal text-faint">(nije obavezno)</span>
               </h3>

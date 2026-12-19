@@ -6,7 +6,7 @@ import { usesQuarterPoints } from "@/lib/quarter-points";
 import { matchRoleOf, SCORESHEET_BUCKET } from "@/lib/scoresheets";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { SCORE_UNDO_HOURS, scoreUndoUntil, type MatchStatus } from "@/lib/format";
+import { periodLabel, SCORE_UNDO_HOURS, scoreUndoUntil, type MatchStatus } from "@/lib/format";
 import type { TechnicalFoul } from "@/lib/data/report-selects";
 
 /** Admin ili prihvaćeni komesar utakmice. RLS i tako provjerava; ovo daje jasnu poruku. */
@@ -170,7 +170,7 @@ export async function saveFinalScore(prev: FinalScoreState, formData: FormData):
   const { data: match } = await db.from("matches").select("status, has_commissioner, score_entered_at, home_score, fiba_game_id").eq("id", matchId).maybeSingle();
   if (!match) return { error: "Utakmica nije pronađena." };
   if (match.fiba_game_id != null) return { error: FIBA_SCORE };
-  if (match.status === "cancelled" || match.status === "postponed") return { error: "Utakmica je otkazana ili odgođena." };
+  if (role !== "admin" && (match.status === "cancelled" || match.status === "postponed")) return { error: "Utakmica je otkazana ili odgođena." };
   // Ispravka = rezultat već upisan (utakmica može biti završena i bez rezultata, kad je sudija označi odigranom)
   const correction = match.home_score != null;
   if (role === "table") {
@@ -220,7 +220,7 @@ export async function saveQuarterScore(prev: QuarterScoreState, formData: FormDa
   if (!match) return { error: "Utakmica nije pronađena." };
   if (!usesQuarterPoints(match.competition?.category)) return { error: "Rezultat po četvrtinama se upisuje samo na Minibasketu." };
   if (match.fiba_game_id != null) return { error: FIBA_SCORE };
-  if (match.status === "cancelled" || match.status === "postponed") return { error: "Utakmica je otkazana ili odgođena." };
+  if (role !== "admin" && (match.status === "cancelled" || match.status === "postponed")) return { error: "Utakmica je otkazana ili odgođena." };
   const correction = match.home_score != null;
   if (role !== "admin" && correction && !scoreUndoUntil(match.score_entered_at)) {
     return { error: `Rok od ${SCORE_UNDO_HOURS} sata za ispravku je prošao. Za ispravku se javi savezu.` };
@@ -244,6 +244,74 @@ export async function saveQuarterScore(prev: QuarterScoreState, formData: FormDa
   // Rok teče od prvog upisa (ispravka ga ne produžava); rezultat koji upiše savez delegirani više ne mijenjaju
   const enteredAt = role === "admin" ? null : correction ? match.score_entered_at : new Date().toISOString();
   const { error } = await db.from("matches").update({ status: "finished", score_entered_at: enteredAt, finished_by: user.id }).eq("id", matchId);
+  if (error) return { error: "Rezultat nije sačuvan. Pokušaj ponovo." };
+
+  invalidate({ table: "match_periods", match: matchId }, { table: "matches", match: matchId });
+  return { saved: (prev.saved ?? 0) + 1 };
+}
+
+export type AdminScoreState = { error?: string; saved?: number };
+
+/**
+ * Savez ručno upisuje rezultat (osim Minibasketa): četvrtine s produžecima, ili samo konačni rezultat kad četvrtina nema.
+ * Uz četvrtine konačni rezultat je njihov zbir (upisuje ga okidač sync_match_score). Radi i za odgođenu ili otkazanu
+ * utakmicu (odigrana naknadno). Utakmica postaje završena, a bilten kola čita rezultat i četvrtine iz baze.
+ */
+export async function saveAdminScore(prev: AdminScoreState, formData: FormData): Promise<AdminScoreState> {
+  const matchId = String(formData.get("match_id") ?? "");
+  const user = await getCurrentUser();
+  if (user.role !== "admin") return { error: "Rezultat ručno upisuje savez." };
+
+  const db = createAdminClient();
+  const { data: match } = await db
+    .from("matches")
+    .select("fiba_game_id, competition:competitions!matches_competition_id_fkey ( category )")
+    .eq("id", matchId)
+    .maybeSingle();
+  if (!match) return { error: "Utakmica nije pronađena." };
+  if (match.fiba_game_id != null) return { error: FIBA_SCORE };
+  if (usesQuarterPoints(match.competition?.category)) return { error: "Minibasket se upisuje po koševima u četvrtinama." };
+
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const count = Math.min(Math.max(Number(get("periods")) || 4, 4), 12);
+  const rows = Array.from({ length: count }, (_, i) => ({ period: i + 1, home: get(`home_${i + 1}`), away: get(`away_${i + 1}`) }));
+  const periods = [];
+  if (rows.some((r) => r.home || r.away)) {
+    for (const r of rows) {
+      const h = points(r.home);
+      const a = points(r.away);
+      if (!r.home || !r.away || h === null || a === null) return { error: `Upiši poene obje ekipe za ${periodLabel(r.period)} (cijeli broj od 0 do 200).` };
+      periods.push({ match_id: matchId, period: r.period, home_points: h, away_points: a, updated_by: user.id });
+    }
+  }
+
+  const home = get("home");
+  const away = get("away");
+  const total = { home: points(home), away: points(away) };
+  if (periods.length === 0 && (!home || !away || total.home === null || total.away === null)) {
+    return { error: "Upiši četvrtine ili konačni rezultat obje ekipe (cijeli broj od 0 do 200)." };
+  }
+
+  if (periods.length > 0) {
+    const saved = await db.from("match_periods").upsert(periods);
+    if (saved.error) return { error: "Rezultat nije sačuvan. Pokušaj ponovo." };
+    // Višak produžetaka iz ranijeg upisa
+    await db.from("match_periods").delete().eq("match_id", matchId).gt("period", periods.length);
+  } else {
+    // Prije upisa konačnog: okidač pri brisanju četvrtina rezultat postavlja na prazan zbir
+    const removed = await db.from("match_periods").delete().eq("match_id", matchId);
+    if (removed.error) return { error: "Rezultat nije sačuvan. Pokušaj ponovo." };
+  }
+
+  const { error } = await db
+    .from("matches")
+    .update({
+      ...(periods.length === 0 ? { home_score: total.home, away_score: total.away } : {}),
+      status: "finished",
+      score_entered_at: null,
+      finished_by: user.id,
+    })
+    .eq("id", matchId);
   if (error) return { error: "Rezultat nije sačuvan. Pokušaj ponovo." };
 
   invalidate({ table: "match_periods", match: matchId }, { table: "matches", match: matchId });
