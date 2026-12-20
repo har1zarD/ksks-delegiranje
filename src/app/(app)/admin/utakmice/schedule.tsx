@@ -250,7 +250,7 @@ export async function MatchSchedule({ sp, mode, basePath }: { sp: ScheduleParams
                                 aside={
                                   past ? (
                                     // Ko je radio utakmicu (kao na Pregledu), iznad zapisnik, stanje i isplata
-                                    <div className="flex flex-col items-start gap-1.5 sm:items-end">
+                                    <div className={cx("flex flex-col items-start gap-1.5 sm:items-end", m.status === "scheduled" && "sm:pt-5")}>
                                       {(sheet || statusMark || payMark) && (
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                           {sheet && <SheetMark />}
