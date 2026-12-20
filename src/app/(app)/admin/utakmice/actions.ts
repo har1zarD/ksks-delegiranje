@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { invalidate } from "@/lib/cache";
-import { leagueMatchNumber } from "@/lib/league-number";
+import { leagueMatchSlot } from "@/lib/league-number";
 import { crewFromForm, crewToRow } from "@/lib/crew";
 import { candidateFits, getDelegation, type Candidate } from "@/lib/data/admin";
 import { assignPerson, DelegationError, removeAssignment, replaceAssignment } from "@/lib/delegation";
@@ -51,14 +51,16 @@ export async function saveMatch(_prev: MatchFormState, formData: FormData): Prom
   if (number && (!Number.isInteger(Number(number)) || Number(number) < 1)) return { error: "Broj utakmice mora biti pozitivan broj." };
 
   const supabase = await createClient();
-  // Liga saveza: broj para iz rasporeda saveza, i preko upisanog (forma predlaže "zadnji + 1") i pri izmjeni
-  const leagueNumber = await leagueMatchNumber(supabase, match, id || undefined);
-  if (leagueNumber) Object.assign(match, { number: leagueNumber });
+  const startsAt = sarajevoToISO(date, time);
+  // Liga saveza: kolo (kad nije upisano) i broj para iz rasporeda saveza, i preko upisanog broja (forma predlaže "zadnji + 1") i pri izmjeni
+  const slot = await leagueMatchSlot(supabase, { ...match, starts_at: startsAt }, id || undefined);
+  match.round = slot.round;
+  if (slot.number) Object.assign(match, { number: slot.number });
   // Aktivirana utakmica: stari termin, dvorana i status, da se izmjena javi službenim licima i klubovima
   const before = id ? (await supabase.from("matches").select("starts_at, hall_id, status, published_at").eq("id", id).maybeSingle()).data : null;
   // Odgođena vraćena u zakazane je nova nominacija: ponovo neaktivirana, šalje se s ostalima (ne kao izmjena)
   const rescheduled = before?.status === "postponed" && match.status === "scheduled";
-  const row = { ...match, starts_at: sarajevoToISO(date, time), ...(rescheduled && { published_at: null }) };
+  const row = { ...match, starts_at: startsAt, ...(rescheduled && { published_at: null }) };
   const { data, error } = id
     ? await supabase.from("matches").update(row).eq("id", id).select("id").single()
     : await supabase.from("matches").insert(row).select("id").single();

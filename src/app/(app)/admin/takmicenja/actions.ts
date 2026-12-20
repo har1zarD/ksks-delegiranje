@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { invalidate } from "@/lib/cache";
 import { CREW_DEFAULT_COLUMNS, crewDefaultsOf, crewToRow } from "@/lib/crew";
 import { createClient } from "@/lib/supabase/server";
-import { leagueMatchNumber } from "@/lib/league-number";
+import { leagueMatchSlot } from "@/lib/league-number";
 import { addDays, sarajevoToISO } from "@/lib/format";
 import { bergerSchedule, computeStandings, upToRound } from "@/lib/standings";
 import { A2_JUG_FIXTURES, A2_JUG_ID } from "@/lib/a2-jug-raspored";
@@ -318,7 +318,7 @@ export async function createFixtureMatch(prev: FormState, f: FormData): Promise<
   if (!fixtures.some((x) => x.round === round && x.home === name(homeId) && x.away === name(awayId))) return { error: "Utakmica nije u rasporedu." };
   if (count) return { error: "Ova utakmica je već napravljena." };
   // Liga saveza: broj para iz rasporeda saveza ima prednost pred upisanim
-  const leagueNumber = await leagueMatchNumber(supabase, { competition_id: competitionId, round, home_team_id: homeId, away_team_id: awayId });
+  const { number: leagueNumber } = await leagueMatchSlot(supabase, { competition_id: competitionId, round, home_team_id: homeId, away_team_id: awayId, starts_at: null });
 
   const { error } = await supabase.from("matches").insert({
     competition_id: competitionId,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { invalidateFromRoute } from "@/lib/cache";
-import { leagueMatchNumber } from "@/lib/league-number";
+import { leagueMatchSlot } from "@/lib/league-number";
 import { CREW_COLUMNS, CREW_DEFAULT_COLUMNS, crewDefaultsOf, crewOf, crewPositions, crewToRow, type Crew } from "@/lib/crew";
 import { ADMIN_MATCH_SELECT, ASSIGNMENT_WITH_TIME_SELECT, MATCH_SELECT } from "@/lib/data/selects";
 import { assignPerson, eligibleFor, removeAssignment } from "@/lib/delegation";
@@ -155,8 +155,9 @@ export const createMatch = defineTool({
     const rules = must(
       await db.from("competitions").select(CREW_DEFAULT_COLUMNS).eq("id", a.takmicenje_id).single(),
     );
-    // Liga saveza: broj para iz rasporeda saveza ima prednost pred navedenim
-    const leagueNumber = await leagueMatchNumber(db, { competition_id: a.takmicenje_id, round: a.kolo ?? null, home_team_id: a.domacin_id, away_team_id: a.gost_id });
+    const startsAt = sarajevoToISO(a.datum, a.vrijeme);
+    // Liga saveza: kolo (kad nije navedeno) i broj para iz rasporeda saveza; broj ima prednost pred navedenim
+    const slot = await leagueMatchSlot(db, { competition_id: a.takmicenje_id, round: a.kolo ?? null, home_team_id: a.domacin_id, away_team_id: a.gost_id, starts_at: startsAt });
     const row = must(
       await db
         .from("matches")
@@ -164,9 +165,9 @@ export const createMatch = defineTool({
           competition_id: a.takmicenje_id,
           home_team_id: a.domacin_id,
           away_team_id: a.gost_id,
-          starts_at: sarajevoToISO(a.datum, a.vrijeme),
-          round: a.kolo ?? null,
-          ...(leagueNumber ? { number: leagueNumber } : a.broj_utakmice ? { number: a.broj_utakmice } : {}),
+          starts_at: startsAt,
+          round: slot.round,
+          ...(slot.number ? { number: slot.number } : a.broj_utakmice ? { number: a.broj_utakmice } : {}),
           hall_id: a.dvorana_id ?? homeHall,
           ...crewToRow(crewWith(crewDefaultsOf(rules), a)),
           notes: a.napomena ?? null,
@@ -210,7 +211,7 @@ export const updateMatch = defineTool({
   },
   async run(a, { db }) {
     const current = must(
-      await db.from("matches").select(`competition_id, round, home_team_id, away_team_id, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
+      await db.from("matches").select(`competition_id, round, home_team_id, away_team_id, starts_at, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
       "Utakmica nije pronađena.",
     );
     if ((a.datum && !a.vrijeme) || (!a.datum && a.vrijeme)) throw new ToolError("Za promjenu termina navedi datum i vrijeme.");
@@ -219,17 +220,18 @@ export const updateMatch = defineTool({
     const home = a.domacin_id ?? current.home_team_id;
     const away = a.gost_id ?? current.away_team_id;
     if (a.takmicenje_id || a.domacin_id || a.gost_id) await checkTeams(db, competitionId, home, away);
-    // Liga saveza: broj para iz rasporeda saveza ima prednost pred navedenim
+    const startsAt = a.datum && a.vrijeme ? sarajevoToISO(a.datum, a.vrijeme) : current.starts_at;
+    // Liga saveza: kolo (kad nije ni navedeno ni upisano) i broj para iz rasporeda saveza; broj ima prednost pred navedenim
     const round = a.kolo !== undefined ? a.kolo : current.round;
-    const leagueNumber = await leagueMatchNumber(db, { competition_id: competitionId, round, home_team_id: home, away_team_id: away }, a.utakmica_id);
+    const slot = await leagueMatchSlot(db, { competition_id: competitionId, round, home_team_id: home, away_team_id: away, starts_at: startsAt }, a.utakmica_id);
 
     const patch = {
       competition_id: competitionId,
       home_team_id: home,
       away_team_id: away,
-      ...(a.datum && a.vrijeme ? { starts_at: sarajevoToISO(a.datum, a.vrijeme) } : {}),
-      ...(a.kolo !== undefined ? { round: a.kolo } : {}),
-      ...(leagueNumber ? { number: leagueNumber } : a.broj_utakmice !== undefined ? { number: a.broj_utakmice } : {}),
+      ...(a.datum && a.vrijeme ? { starts_at: startsAt } : {}),
+      ...(slot.round !== round || a.kolo !== undefined ? { round: slot.round } : {}),
+      ...(slot.number ? { number: slot.number } : a.broj_utakmice !== undefined ? { number: a.broj_utakmice } : {}),
       ...(a.dvorana_id !== undefined ? { hall_id: a.dvorana_id } : {}),
       ...(CREW_KEYS.some((k) => a[k] !== undefined) ? crewToRow(crewWith(crewOf(current), a)) : {}),
       ...(a.napomena !== undefined ? { notes: a.napomena } : {}),
