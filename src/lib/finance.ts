@@ -97,7 +97,7 @@ export type FeeRules = {
 const TABLE: Position[] = ["scorer", "assistant_scorer", "timer", "assistant_timer", "shot_clock", "timer_shot_clock"];
 const STATS: Position[] = ["statistician_1", "statistician_2", "statistician_3"];
 
-/** Naknada jedne osobe na utakmici: sudija zavisi od toga sude li dvojica ili trojica; zapisničar (i digitalni zapisnik) može imati svoju cijenu */
+/** Naknada jedne osobe na utakmici: sudija zavisi od toga sude li dvojica ili trojica (jedan sudija na terminu nema pravilo, naknada se upisuje ručno); zapisničar (i digitalni zapisnik) može imati svoju cijenu */
 export function feeFor(position: Position, refereeCount: number, rules: FeeRules | null, digital = false): number | null {
   if (!rules) return null;
   if (position === "scorer" && digital && rules.fee_digital_km != null) return Number(rules.fee_digital_km);
@@ -111,7 +111,9 @@ export function feeFor(position: Position, refereeCount: number, rules: FeeRules
           ? rules.fee_table_km
           : refereeCount === 3
             ? rules.fee_referee_3_km
-            : rules.fee_referee_2_km;
+            : refereeCount === 1
+              ? null
+              : rules.fee_referee_2_km;
   return v == null ? null : Number(v);
 }
 
@@ -147,7 +149,7 @@ export function matchCost(rules: FeeRules | null, crew: Crew, fees: Partial<Reco
   };
   const referees: Position[] = ["referee_1", "referee_2", "referee_3"].slice(0, refereeCount) as Position[];
   const lines = [
-    crew.referees && line(refereeCount === 3 ? "Sudije (trojka)" : "Sudije (dvojka)", referees),
+    crew.referees && line(refereeCount === 3 ? "Sudije (trojka)" : refereeCount === 1 ? "Sudija" : "Sudije (dvojka)", referees),
     ownScorer && line(crew.digital ? "Dig. zapisnik" : "Zapisničar", ["scorer"]),
     table.length > 0 && line("Zapisnički sto", table),
     crew.stats > 0 && line("Statistika", STATS.slice(0, crew.stats)),
@@ -173,6 +175,8 @@ export type PayrollAssignment = {
     id: string;
     number: number;
     starts_at: string;
+    /** Kraj termina (smjena na turniru) */
+    ends_at?: string | null;
     /** Kolo u takmičenju (null = bez kola, npr. prijateljska) */
     round: number | null;
     referee_count: number;
@@ -190,6 +194,8 @@ export type PayrollItem = {
   matchId: string;
   number: number;
   startsAt: string;
+  /** Kraj termina (smjena na turniru); null kod obične utakmice */
+  endsAt: string | null;
   competition: string;
   /** "Prijateljska", "Turnir", vlastiti naziv; prazno za ligu */
   kind: string;
@@ -357,6 +363,7 @@ export function computePayroll(assignments: PayrollAssignment[]): PayrollPerson[
       matchId: a.match.id,
       number: a.match.number,
       startsAt: a.match.starts_at,
+      endsAt: a.match.ends_at ?? null,
       competition: a.match.competition?.short_name ?? a.match.competition?.name ?? "",
       kind: matchKindLabel(a.match.kind, a.match.kind_label),
       round: a.match.round,
@@ -393,6 +400,7 @@ export type PayrollMatch = {
   matchId: string;
   number: number;
   startsAt: string;
+  endsAt: string | null;
   competition: string;
   kind: string;
   round: number | null;
@@ -415,6 +423,7 @@ export function payrollByMatch(people: PayrollPerson[]): PayrollMatch[] {
         matchId: i.matchId,
         number: i.number,
         startsAt: i.startsAt,
+        endsAt: i.endsAt,
         competition: i.competition,
         kind: i.kind,
         round: i.round,

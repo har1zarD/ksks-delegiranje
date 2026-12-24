@@ -16,7 +16,8 @@ export const isYouthLeague = (c: { name: string; category: string }) =>
 export type Crew = {
   /** Sudije se delegiraju (seniori: ponekad samo sto) */
   referees: boolean;
-  refereeCount: 2 | 3;
+  /** 1 = termin s jednim sudijom (smjena na turniru) */
+  refereeCount: 1 | 2 | 3;
   commissioner: boolean;
   scorer: boolean;
   assistantScorer: boolean;
@@ -69,11 +70,12 @@ type CrewDefaultsRow = {
 };
 
 const stats = (n: number) => (Math.min(3, Math.max(0, n)) as Crew["stats"]);
+const referees = (n: number): Crew["refereeCount"] => (n === 1 || n === 3 ? n : 2);
 
 export function crewOf(m: CrewRow): Crew {
   return {
     referees: m.has_referees,
-    refereeCount: m.referee_count === 3 ? 3 : 2,
+    refereeCount: referees(m.referee_count),
     commissioner: m.has_commissioner,
     scorer: m.has_scorer,
     assistantScorer: m.has_assistant_scorer,
@@ -125,7 +127,8 @@ export function crewToRow(c: Crew) {
 export function crewToDefaults(c: Crew) {
   return {
     referees_default: c.referees,
-    referee_count_default: c.refereeCount,
+    // Podrazumijevano na takmičenju je dvojka ili trojka; jedan sudija se bira na terminu
+    referee_count_default: c.refereeCount === 3 ? 3 : 2,
     commissioner_default: c.commissioner,
     scorer_default: c.scorer,
     assistant_scorer_default: c.assistantScorer,
@@ -144,7 +147,7 @@ export function crewFromForm(f: FormData): Crew {
   const on = (k: string) => f.get(`crew_${k}`) === "1";
   return {
     referees: on("referees"),
-    refereeCount: f.get("crew_referee_count") === "3" ? 3 : 2,
+    refereeCount: referees(Number(f.get("crew_referee_count"))),
     commissioner: on("commissioner"),
     scorer: on("scorer"),
     assistantScorer: on("assistant_scorer"),
@@ -175,7 +178,7 @@ export const NOMINATION_GROUP_LABEL: Record<NominationGroup, string> = {
 export function crewPositions(c: Crew): Position[] {
   const list: Position[] = [];
   if (c.commissioner) list.push("commissioner");
-  if (c.referees) list.push("referee_1", "referee_2", ...(c.refereeCount === 3 ? (["referee_3"] as const) : []));
+  if (c.referees) list.push(...(["referee_1", "referee_2", "referee_3"] as const).slice(0, c.refereeCount));
   if (c.scorer) list.push("scorer");
   if (c.assistantScorer) list.push("assistant_scorer");
   if (c.timer) list.push("timer");
@@ -190,7 +193,7 @@ export function crewPositions(c: Crew): Position[] {
 
 /**
  * Sastav bez jedne pozicije (uklanjanje prazne pozicije sa utakmice, npr. samo sudije bez stola):
- * sudije 3 → 2 → bez sudija, statistika jedna manje, ostale pozicije se isključe. Vraćanje: uređivač sastava.
+ * sudije 3 → 2 → bez sudija (jedan sudija → bez sudija), statistika jedna manje, ostale pozicije se isključe. Vraćanje: uređivač sastava.
  */
 export function crewWithout(c: Crew, position: Position): Crew {
   switch (position) {
@@ -220,14 +223,14 @@ export function crewWithout(c: Crew, position: Position): Crew {
 }
 
 /**
- * Sastav s dodatom pozicijom (dodavanje na utakmici, "Dodaj poziciju"): sudije se uključe (3. sudija = trojka),
+ * Sastav s dodatom pozicijom (dodavanje na utakmici, "Dodaj poziciju"): sudije se uključe (2. sudija = dvojka, 3. sudija = trojka),
  * statistika do tog broja, ostale pozicije se uključe.
  */
 export function crewWithPosition(c: Crew, position: Position): Crew {
   switch (position) {
     case "referee_1":
     case "referee_2":
-      return { ...c, referees: true };
+      return { ...c, referees: true, refereeCount: c.refereeCount === 3 ? 3 : 2 };
     case "referee_3":
       return { ...c, referees: true, refereeCount: 3 };
     case "statistician_1":
@@ -281,7 +284,7 @@ export function skillsFor(position: Position): TableSkill[] {
 /** Kratak opis sastava: "3 sudije, komesar, zapisnik, glavno vrijeme, 24/14, 1 statistika" */
 export function crewSummary(c: Crew) {
   const parts = [
-    c.referees ? `${c.refereeCount} sudije` : "bez sudija",
+    c.referees ? (c.refereeCount === 1 ? "1 sudija" : `${c.refereeCount} sudije`) : "bez sudija",
     c.commissioner && "komesar",
     c.scorer && (c.digital ? "dig. zapisnik" : "zapisnik"),
     c.assistantScorer && "pom. zapisnik",

@@ -12,6 +12,8 @@ export type MatchSummary = {
   kind?: MatchKind;
   kind_label?: string | null;
   starts_at: string;
+  /** Kraj termina (smjena na turniru); prazno kod obične utakmice */
+  ends_at?: string | null;
   round: number | null;
   home_score: number | null;
   away_score: number | null;
@@ -21,8 +23,8 @@ export type MatchSummary = {
   hall: { name: string } | null;
 };
 
-/** List kalendara: dan u sedmici, veliki broj, mjesec; ispod crte vrijeme. `lg` za zaglavlje utakmice, `selected` = označen (puna boja), `hideTime` = bez vremena (odgođena), `off` = crveni list s oznakom umjesto vremena (npr. "Odgođena"). */
-export function DateTile({ iso, size = "md", selected, hideTime, off, className }: { iso: string; size?: "md" | "lg"; selected?: boolean; hideTime?: boolean; off?: string; className?: string }) {
+/** List kalendara: dan u sedmici, veliki broj, mjesec; ispod crte vrijeme (termin s krajem: početak i kraj jedan ispod drugog). `lg` za zaglavlje utakmice, `selected` = označen (puna boja), `hideTime` = bez vremena (odgođena), `off` = crveni list s oznakom umjesto vremena (npr. "Odgođena"). */
+export function DateTile({ iso, endIso, size = "md", selected, hideTime, off, className }: { iso: string; endIso?: string | null; size?: "md" | "lg"; selected?: boolean; hideTime?: boolean; off?: string; className?: string }) {
   const { date } = isoToSarajevo(iso);
   const d = new Date(`${date}T12:00:00Z`);
   const lg = size === "lg";
@@ -52,6 +54,7 @@ export function DateTile({ iso, size = "md", selected, hideTime, off, className 
           )}
         >
           {formatTime(iso)}
+          {endIso && <span className={cx("block", selected ? "text-brand-ink/65" : "text-fg-muted")}>{formatTime(endIso)}</span>}
         </span>
       )}
     </div>
@@ -130,7 +133,7 @@ export function MatchLine({
   if (periods) {
     return (
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
-        {!hideDate && <DateTile iso={match.starts_at} hideTime={hideTime} />}
+        {!hideDate && <DateTile iso={match.starts_at} endIso={match.ends_at} hideTime={hideTime} />}
         <div className="min-w-0 flex-1 basis-40">
           <BoxScore match={match} periods={periods} label={competition} badge={badge} ranks={ranks} />
           {hall}
@@ -147,7 +150,7 @@ export function MatchLine({
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
-      {!hideDate && <DateTile iso={match.starts_at} hideTime={hideTime} off={off} />}
+      {!hideDate && <DateTile iso={match.starts_at} endIso={match.ends_at} hideTime={hideTime} off={off} />}
       <div className="min-w-0 flex-1 basis-40">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] font-semibold text-fg-faint">
           <span className={cx("min-w-0 max-w-full truncate", hideLabelOnMobile && "max-sm:hidden")}>{competition}</span>

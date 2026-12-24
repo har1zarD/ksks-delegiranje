@@ -4,12 +4,14 @@
 // Svako sa liste vidi cijelo kolo; svoje utakmice i odgovor su u aplikaciji (dugme na dnu).
 // Čista logika (bez baze). HTML je za email klijente: tabele i inline stilovi.
 import { fibaGameUrl } from "@/lib/fiba";
-import { formatDayMonth, formatTime, formatWeekday, MATCH_STATUS_LABEL, matchKindLabel, positionName, POSITION_ORDER, type MatchKind, type MatchStatus, type Position } from "@/lib/format";
+import { formatDayMonth, formatTime, formatTimeRange, formatWeekday, MATCH_STATUS_LABEL, matchKindLabel, positionName, POSITION_ORDER, type MatchKind, type MatchStatus, type Position } from "@/lib/format";
 
 export type NominationMatch = {
   id: string;
   number: number;
   starts_at: string;
+  /** Kraj termina (smjena na turniru): satnica "09:00–12:00"; prazno kod obične utakmice */
+  ends_at?: string | null;
   round: number | null;
   kind: MatchKind;
   kind_label: string | null;
@@ -108,7 +110,7 @@ const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial
 
 type Row = ReturnType<typeof crewRows>[number];
 /** Polja utakmice potrebna kartici (nominacija i otkazivanje) */
-type CardMatch = Pick<NominationMatch, "number" | "starts_at" | "round" | "kind" | "kind_label" | "home" | "away" | "hall" | "fiba_game_id" | "fiba_stream_key"> & {
+type CardMatch = Pick<NominationMatch, "number" | "starts_at" | "ends_at" | "round" | "kind" | "kind_label" | "home" | "away" | "hall" | "fiba_game_id" | "fiba_stream_key"> & {
   competition: { name: string } | null;
 };
 
@@ -122,7 +124,10 @@ function matchCard(
   const left = `
     ${showNumber ? `<div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:${C.faint};text-transform:uppercase">Utakmica</div>
     <div style="font-size:22px;font-weight:700;color:${C.ink};line-height:1.1;margin-bottom:10px">${pad(m.number)}</div>` : ""}
-    <div style="font-size:20px;font-weight:700;color:${changed?.time ? C.red : C.ink};line-height:1.1">${esc(formatTime(m.starts_at))}</div>
+    <div style="font-size:20px;font-weight:700;color:${changed?.time ? C.red : C.ink};line-height:1.1">${esc(formatTime(m.starts_at))}</div>${
+      m.ends_at ? `
+    <div style="font-size:14px;font-weight:700;color:${changed?.time ? C.red : C.ink};margin-top:2px">do ${esc(formatTime(m.ends_at))}</div>` : ""
+    }
     <div style="font-size:13px;color:${changed?.time ? C.red : C.muted};font-weight:${changed?.time ? 700 : 400};margin-top:2px">${esc(date(m.starts_at))}</div>
     <div style="font-size:13px;color:${changed?.hall ? C.red : C.muted};font-weight:${changed?.hall ? 700 : 400};margin-top:4px">${esc(m.hall?.name ?? "Dvorana nije određena")}</div>`;
   const person = (p: Row["people"][number]) =>
@@ -198,7 +203,7 @@ function documentHtml(o: { subject: string; title: string; subtitle: string; int
 }
 
 const textLine = (m: CardMatch, showNumber: boolean) =>
-  `${formatTime(m.starts_at)}  ${showNumber ? `UTAKMICA ${pad(m.number)}, ` : ""}${competitionLine(m)}, ${m.hall?.name ?? "dvorana nije određena"}`;
+  `${formatTimeRange(m.starts_at, m.ends_at)}  ${showNumber ? `UTAKMICA ${pad(m.number)}, ` : ""}${competitionLine(m)}, ${m.hall?.name ?? "dvorana nije određena"}`;
 const textTeams = (m: CardMatch) => `${(m.home?.name ?? "?").toUpperCase()} – ${(m.away?.name ?? "?").toUpperCase()}`;
 
 /**
@@ -364,7 +369,7 @@ export function withdrawnEmail(
   const html = documentHtml({
     subject,
     title: "Otkazana nominacija",
-    subtitle: `${dayTitle.format(new Date(match.starts_at))}, ${formatTime(match.starts_at)}`,
+    subtitle: `${dayTitle.format(new Date(match.starts_at))}, ${formatTimeRange(match.starts_at, match.ends_at)}`,
     intro: esc(intro),
     body: `<tr><td style="padding:8px 0 4px">${matchCard(match, rows, { showNumber: true })}</td></tr>`,
     button: "Otvori moje nominacije",
@@ -398,7 +403,7 @@ export function scheduleEmail(matches: NominationMatch[], logo: string) {
     ...groups(matches).flatMap(([group, list]) => [
       group,
       "",
-      ...list.flatMap((m) => [`${formatTime(m.starts_at)}  ${m.home?.name ?? "?"} – ${m.away?.name ?? "?"}`, `       ${label(m)}`, `       ${m.hall?.name ?? "dvorana nije određena"}`, ""]),
+      ...list.flatMap((m) => [`${formatTimeRange(m.starts_at, m.ends_at)}  ${m.home?.name ?? "?"} – ${m.away?.name ?? "?"}`, `       ${label(m)}`, `       ${m.hall?.name ?? "dvorana nije određena"}`, ""]),
     ]),
     "Molimo klubove da budu u dvorani najmanje 30 minuta prije početka utakmice.",
     "",
@@ -413,7 +418,7 @@ export function scheduleEmail(matches: NominationMatch[], logo: string) {
         .map(
           (m, i) => `
       <tr>
-        <td valign="top" width="64" style="padding:13px 0 13px 16px;border-top:${i ? `1px solid ${C.line}` : "0"};font-size:17px;font-weight:700;color:${C.ink};white-space:nowrap;line-height:1.2">${esc(formatTime(m.starts_at))}</td>
+        <td valign="top" width="64" style="padding:13px 0 13px 16px;border-top:${i ? `1px solid ${C.line}` : "0"};font-size:17px;font-weight:700;color:${C.ink};white-space:nowrap;line-height:1.2">${esc(formatTimeRange(m.starts_at, m.ends_at))}</td>
         <td valign="top" style="padding:13px 16px 13px 12px;border-top:${i ? `1px solid ${C.line}` : "0"}">
           <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:${C.faint};text-transform:uppercase">${esc(label(m))}</div>
           <div style="font-size:17px;font-weight:700;color:${C.ink};margin-top:3px;line-height:1.25">${esc(m.home?.name ?? "?")} <span style="color:${C.faint};font-weight:500">–</span> ${esc(m.away?.name ?? "?")}</div>
@@ -455,7 +460,8 @@ export function scheduleEmail(matches: NominationMatch[], logo: string) {
 // ───────── Izmjena aktivirane utakmice ─────────
 
 export type MatchChange = {
-  starts_at?: { from: string; to: string };
+  /** fromEnd/toEnd = kraj termina prije i poslije (termin sa satnicom) */
+  starts_at?: { from: string; to: string; fromEnd?: string | null; toEnd?: string | null };
   hall?: { from: string | null; to: string | null };
   status?: { from: MatchStatus; to: MatchStatus };
 };
@@ -469,12 +475,12 @@ export function matchChangedEmail(match: NominationMatch, change: MatchChange, l
   const to = change.status?.to;
   const title = to === "cancelled" ? "Otkazana utakmica" : to === "postponed" ? "Odgođena utakmica" : "Izmjena utakmice";
   const subject = `${title}: ${teams}, ${formatDayMonth(match.starts_at)}`;
-  const when = (iso: string) => `${date(iso)} u ${formatTime(iso)}`;
+  const when = (iso: string, end?: string | null) => `${date(iso)} u ${formatTimeRange(iso, end)}`;
   // Službena lica delegirana na utakmicu (seniori: samo pomoćne sudije, kao u nominaciji)
   const rows = crewRows(match, nominationKindOf(match));
   const crewText = rows.map((r) => `${r.label}: ${r.people.map((p) => p.name).join(", ")}`);
   const lines: { label: string; from: string; to: string }[] = [];
-  if (change.starts_at) lines.push({ label: "Termin", from: when(change.starts_at.from), to: when(change.starts_at.to) });
+  if (change.starts_at) lines.push({ label: "Termin", from: when(change.starts_at.from, change.starts_at.fromEnd), to: when(change.starts_at.to, change.starts_at.toEnd) });
   if (change.hall) lines.push({ label: "Dvorana", from: change.hall.from ?? "nije određena", to: change.hall.to ?? "nije određena" });
   if (change.status) lines.push({ label: "Status", from: MATCH_STATUS_LABEL[change.status.from], to: MATCH_STATUS_LABEL[change.status.to] });
 
@@ -507,7 +513,7 @@ export function matchChangedEmail(match: NominationMatch, change: MatchChange, l
   const html = documentHtml({
     subject,
     title,
-    subtitle: `${dayTitle.format(new Date(match.starts_at))}, ${formatTime(match.starts_at)}`,
+    subtitle: `${dayTitle.format(new Date(match.starts_at))}, ${formatTimeRange(match.starts_at, match.ends_at)}`,
     intro,
     body: `${statusBar}<tr><td style="padding:4px 0">${matchCard(match, rows, { showNumber: true, crewless: rows.length === 0, changed: { time: Boolean(change.starts_at), hall: Boolean(change.hall) } })}</td></tr>`,
     button: "",

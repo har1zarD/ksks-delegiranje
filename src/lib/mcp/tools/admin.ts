@@ -9,6 +9,7 @@ import {
   addDays,
   addMonths,
   formatAbsence,
+  formatTimeRange,
   matchWindow,
   positionName,
   POSITION_ORDER,
@@ -211,7 +212,7 @@ export const updateMatch = defineTool({
   },
   async run(a, { db }) {
     const current = must(
-      await db.from("matches").select(`competition_id, round, home_team_id, away_team_id, starts_at, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
+      await db.from("matches").select(`competition_id, round, home_team_id, away_team_id, starts_at, ends_at, ${CREW_COLUMNS}`).eq("id", a.utakmica_id).maybeSingle(),
       "Utakmica nije pronađena.",
     );
     if ((a.datum && !a.vrijeme) || (!a.datum && a.vrijeme)) throw new ToolError("Za promjenu termina navedi datum i vrijeme.");
@@ -230,6 +231,10 @@ export const updateMatch = defineTool({
       home_team_id: home,
       away_team_id: away,
       ...(a.datum && a.vrijeme ? { starts_at: startsAt } : {}),
+      // Termin sa satnicom zadržava trajanje: kraj se pomjera zajedno s početkom
+      ...(a.datum && a.vrijeme && current.ends_at
+        ? { ends_at: new Date(new Date(current.ends_at).getTime() + new Date(startsAt).getTime() - new Date(current.starts_at).getTime()).toISOString() }
+        : {}),
       ...(slot.round !== round || a.kolo !== undefined ? { round: slot.round } : {}),
       ...(slot.number ? { number: slot.number } : a.broj_utakmice !== undefined ? { number: a.broj_utakmice } : {}),
       ...(a.dvorana_id !== undefined ? { hall_id: a.dvorana_id } : {}),
@@ -281,7 +286,7 @@ export const listPeople = defineTool({
 export const whoIsFree = defineTool({
   name: "who_is_free",
   description:
-    "Ko je slobodan na dan: za svaku osobu (opcionalno samo one koje mogu na poziciju) najavljeno odsustvo, druge utakmice istog dana i broj utakmica u mjesecu. Slobodni prvi, najmanje opterećeni prvi. Sa utakmica_id odsustvo se gleda za vrijeme te utakmice (početak + 2 sata), inače za cijeli dan; odsutnu osobu assign odbija.",
+    "Ko je slobodan na dan: za svaku osobu (opcionalno samo one koje mogu na poziciju) najavljeno odsustvo, druge utakmice istog dana i broj utakmica u mjesecu. Slobodni prvi, najmanje opterećeni prvi. Sa utakmica_id odsustvo se gleda za vrijeme te utakmice (početak + 2 sata, ili do kraja termina sa satnicom), inače za cijeli dan; odsutnu osobu assign odbija.",
   roles: [...ADMIN],
   input: {
     datum: dateSchema,
@@ -292,8 +297,8 @@ export const whoIsFree = defineTool({
   async run({ datum, pozicija, utakmica_id }, { db }) {
     const day = dayRange(datum);
     // Odsustvo: u vrijeme utakmice ako je zadana, inače bilo kad tog dana
-    const match = utakmica_id ? must(await db.from("matches").select("starts_at").eq("id", utakmica_id).maybeSingle()) : null;
-    const window = match ? matchWindow(match.starts_at) : day;
+    const match = utakmica_id ? must(await db.from("matches").select("starts_at, ends_at").eq("id", utakmica_id).maybeSingle()) : null;
+    const window = match ? matchWindow(match.starts_at, match.ends_at) : day;
     const month = {
       start: sarajevoToISO(`${datum.slice(0, 7)}-01`, "00:00"),
       end: sarajevoToISO(addMonths(`${datum.slice(0, 7)}-01`, 1), "00:00"),
@@ -328,7 +333,7 @@ export const whoIsFree = defineTool({
           ime: p.full_name,
           slobodan: !absence && busy.length === 0,
           odsustvo: absence ? [formatAbsence(absence.starts_at, absence.ends_at), absence.reason].filter(Boolean).join(", ") : null,
-          utakmice_istog_dana: busy.map((a) => matchTime(a.match.starts_at)),
+          utakmice_istog_dana: busy.map((a) => formatTimeRange(a.match.starts_at, a.match.ends_at)),
           utakmica_u_mjesecu: must(monthly).filter((a) => a.profile_id === p.id).length,
         };
       });
@@ -338,10 +343,6 @@ export const whoIsFree = defineTool({
   },
 });
 
-
-function matchTime(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Sarajevo", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-}
 
 export const assign = defineTool({
   name: "assign",

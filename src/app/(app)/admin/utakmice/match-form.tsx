@@ -40,6 +40,8 @@ export type MatchFormValues = {
   hall_id?: string | null;
   date?: string;
   time?: string;
+  /** Kraj termina (smjena na turniru), "HH:MM"; prazno kod obične utakmice */
+  end_time?: string | null;
   crew?: Crew;
   status?: MatchStatus;
   notes?: string | null;
@@ -83,7 +85,11 @@ export function MatchForm({
         // Odgođena vraćena u zakazane ne šalje izmjenu: ponovo čeka aktiviranje kao nova nominacija
         if (values.status === "postponed" && f.get("status") === "scheduled") return;
         const changed =
-          f.get("date") !== values.date || f.get("time") !== values.time || String(f.get("hall_id") ?? "") !== (values.hall_id ?? "") || f.get("status") !== values.status;
+          f.get("date") !== values.date ||
+          f.get("time") !== values.time ||
+          String(f.get("end_time") ?? "") !== (values.end_time ?? "") ||
+          String(f.get("hall_id") ?? "") !== (values.hall_id ?? "") ||
+          f.get("status") !== values.status;
         if (!changed) return;
         confirmSubmit({
           title: "Poslati izmjenu?",
@@ -188,6 +194,8 @@ export function MatchForm({
 
       <DateField label="Datum" name="date" defaultValue={values.date} required />
       <TimeField label="Vrijeme" name="time" step={300} defaultValue={values.time ?? "18:00"} required />
+      {/* Termin sa satnicom (smjena na turniru): od "Vrijeme" do "Do"; liga nema kraj */}
+      {kind !== "league" && <TimeField label="Do (kraj termina)" name="end_time" step={300} defaultValue={values.end_time ?? ""} placeholder="Bez kraja" />}
 
       <Select label="Dvorana" name="hall_id" value={hallId} onChange={(e) => setHallId(e.target.value)}>
         <option value="">Nije određena</option>
@@ -223,6 +231,7 @@ export function MatchForm({
           <CrewEditor
             value={crew}
             onChange={setCrew}
+            singleReferee
             // Takmičenje bez sudija i komesara: samo pomoćne sudije (red sa sudijama se ne prikazuje)
             tableOnly={Boolean(competition && !competition.referees_default && !competition.commissioner_default && !crew.referees && !crew.commissioner)}
           />
@@ -290,7 +299,7 @@ export function MatchFormSkeleton({ edit }: { edit?: boolean }) {
         {/* Kao CrewEditor: izbori i prekidači istih visina, bez stanja */}
         <div className="flex flex-col gap-4">
           {[
-            { label: "Sudije", choice: ["Bez", "2", "3"], toggles: ["Komesar"] },
+            { label: "Sudije", choice: ["Bez", "1", "2", "3"], toggles: ["Komesar"] },
             { label: "Sto", toggles: ["Zapisnik", "Pom. zapisnik", "Glavno vrijeme", "24/14"] },
             { label: "Statistika", choice: ["0", "1", "2", "3"], check: "Digitalni zapisnik" },
           ].map((row) => (

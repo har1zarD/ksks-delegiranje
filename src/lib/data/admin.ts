@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BULLETIN_FIXTURES, type BulletinDraft, type SavedBulletin } from "@/lib/bulletin";
 import type { ScheduleDraft } from "@/lib/social-image";
 import { usesQuarterPoints } from "@/lib/quarter-points";
-import { addDays, addMonths, formatAbsence, isoToSarajevo, matchWindow, POSITION_ORDER, sarajevoToISO, todayISO, type AssignmentStatus, type Position } from "@/lib/format";
+import { addDays, addMonths, formatAbsence, formatTimeRange, isoToSarajevo, matchWindow, POSITION_ORDER, sarajevoToISO, todayISO, type AssignmentStatus, type Position } from "@/lib/format";
 import { row, rows } from "./db";
 import { getLeagueFibaResults } from "./social";
 import { FIBA_RESULT_PREFIX } from "@/lib/league-fiba";
@@ -302,7 +302,7 @@ export type Candidate = {
   isCommissioner: boolean;
   /** Najavljeno odsustvo u vrijeme utakmice (period i razlog); takva osoba se ne nudi za delegiranje */
   absence: string | null;
-  /** Druge utakmice istog dana (vrijeme početka) */
+  /** Druge utakmice istog dana (vrijeme početka; termin sa satnicom "09:00–12:00") */
   sameDay: string[];
   /** Broj utakmica (prihvaćeno ili čeka) u mjesecu utakmice */
   monthLoad: number;
@@ -339,12 +339,12 @@ async function activePeople() {
   );
 }
 
-/** Odsustva koja se preklapaju s vremenom utakmice (početak + MATCH_MINUTES) */
-async function absencesDuring(startsAt: string) {
+/** Odsustva koja se preklapaju s vremenom utakmice (do kraja termina, bez kraja početak + MATCH_MINUTES) */
+async function absencesDuring(startsAt: string, endsAt: string | null) {
   "use cache: remote";
   cacheLife(LIFE.live);
   cacheTag(TAG.unavailability);
-  const { start, end } = matchWindow(startsAt);
+  const { start, end } = matchWindow(startsAt, endsAt);
   return rows(
     await createAdminClient().from("unavailability").select("profile_id, reason, starts_at, ends_at").lt("starts_at", end).gt("ends_at", start),
   );
@@ -362,7 +362,7 @@ async function busyOn(date: string) {
       .in("status", ["pending", "accepted"])
       .gte("match.starts_at", sarajevoToISO(date, "00:00"))
       .lt("match.starts_at", sarajevoToISO(addDays(date, 1), "00:00")),
-  ).map((a) => ({ profileId: a.profile_id, matchId: a.match.id, startsAt: a.match.starts_at }));
+  ).map((a) => ({ profileId: a.profile_id, matchId: a.match.id, time: formatTimeRange(a.match.starts_at, a.match.ends_at) }));
 }
 
 /** Broj aktivnih delegiranja po osobi u mjesecu (monthStart = "YYYY-MM-01") */
@@ -394,7 +394,7 @@ export async function getDelegation(matchId: string) {
   const [assignments, people, absences, sameDay, load] = await Promise.all([
     delegationAssignments(matchId),
     activePeople(),
-    absencesDuring(match.starts_at),
+    absencesDuring(match.starts_at, match.ends_at),
     busyOn(date),
     monthLoadOf(`${date.slice(0, 7)}-01`),
   ]);
@@ -409,7 +409,7 @@ export async function getDelegation(matchId: string) {
       tableSkills: (p.role === "official" || p.role === "admin") && p.is_table ? p.table_skills : [],
       isCommissioner: p.role === "commissioner" || (p.role === "admin" && p.is_commissioner),
       absence: absence ? [formatAbsence(absence.starts_at, absence.ends_at), absence.reason].filter(Boolean).join(", ") : null,
-      sameDay: sameDay.filter((a) => a.profileId === p.id && a.matchId !== matchId).map((a) => a.startsAt),
+      sameDay: sameDay.filter((a) => a.profileId === p.id && a.matchId !== matchId).map((a) => a.time),
       monthLoad: load[p.id] ?? 0,
     };
   });

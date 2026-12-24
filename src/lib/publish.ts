@@ -17,7 +17,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 type Db = ReturnType<typeof createAdminClient>;
 
 const PUBLISH_SELECT = `
-  id, number, starts_at, round, kind, kind_label, digital_scoresheet, published_at, clubs_notified_at, fiba_game_id, fiba_stream_key,
+  id, number, starts_at, ends_at, round, kind, kind_label, digital_scoresheet, published_at, clubs_notified_at, fiba_game_id, fiba_stream_key,
   competition:competitions!matches_competition_id_fkey ( name, sort, category ),
   home:teams!matches_home_team_id_fkey ( name ),
   away:teams!matches_away_team_id_fkey ( name ),
@@ -217,13 +217,18 @@ async function clubRecipients(db: Db) {
  * Izmjena aktivirane utakmice (termin, dvorana, status otkazana/odgođena): mail svim delegiranim na utakmici (poslane nominacije)
  * i klubovima ako je omladinska liga. `before` = stanje prije izmjene. Vraća broj primalaca.
  */
-export async function notifyMatchChanged(db: Db, matchId: string, before: { starts_at: string; hall_id: string | null; status: MatchStatus }) {
-  const [rows, { data: cur }] = await Promise.all([loadRows(db, [matchId]), db.from("matches").select("starts_at, hall_id, status").eq("id", matchId).single()]);
+export async function notifyMatchChanged(db: Db, matchId: string, before: { starts_at: string; ends_at?: string | null; hall_id: string | null; status: MatchStatus }) {
+  const [rows, { data: cur }] = await Promise.all([loadRows(db, [matchId]), db.from("matches").select("starts_at, ends_at, hall_id, status").eq("id", matchId).single()]);
   const m = rows?.[0];
   if (!m || !cur) return { recipients: 0, sent: false };
 
   const change: MatchChange = {};
-  if (new Date(before.starts_at).getTime() !== new Date(cur.starts_at).getTime()) change.starts_at = { from: before.starts_at, to: cur.starts_at };
+  // Termin: početak ili kraj (satnica smjene); `before` bez ends_at (pozivi koji ne znaju za kraj) = kraj nije mijenjan
+  const beforeEnd = before.ends_at === undefined ? cur.ends_at : before.ends_at;
+  const time = (iso: string | null) => (iso ? new Date(iso).getTime() : null);
+  if (time(before.starts_at) !== time(cur.starts_at) || time(beforeEnd) !== time(cur.ends_at)) {
+    change.starts_at = { from: before.starts_at, to: cur.starts_at, fromEnd: beforeEnd, toEnd: cur.ends_at };
+  }
   if (before.hall_id !== cur.hall_id) {
     const old = before.hall_id ? (await db.from("halls").select("name").eq("id", before.hall_id).maybeSingle()).data?.name ?? null : null;
     change.hall = { from: old, to: m.hall?.name ?? null };

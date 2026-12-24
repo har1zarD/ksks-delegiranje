@@ -63,7 +63,7 @@ export function PayrollMatchCard({ match: m, unplayed = false }: { match: Payrol
         title={editing ? "Zatvori cijene" : "Odredi cijene za ovu utakmicu"}
         className="group -m-2 flex items-start gap-3 rounded-md p-2 text-left transition-colors hover:bg-panel-2"
       >
-        <DateTile iso={m.startsAt} />
+        <DateTile iso={m.startsAt} endIso={m.endsAt} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12px] text-fg-muted">
             <span className="font-semibold text-fg">{matchNo(m.number)}</span>, {m.competition}

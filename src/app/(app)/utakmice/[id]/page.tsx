@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CalendarDays, ChevronLeft, MapPin, Printer, Users, ClipboardList, FileImage, Radio, Wallet } from "lucide-react";
 import { getMatchPage } from "@/lib/data/report";
 import { listScoresheets } from "@/lib/scoresheets";
-import { formatDayMonth, formatTime, formatWeekday, matchNo, MATCH_STATUS_LABEL, scoreUndoUntil, type MatchStatus } from "@/lib/format";
+import { formatDayMonth, formatTimeRange, formatWeekday, matchNo, MATCH_STATUS_LABEL, scoreUndoUntil, type MatchStatus } from "@/lib/format";
 import { Bone, Skeleton, StatusSkeleton, Text, times } from "@/components/skeleton";
 import { CrewList, CrewListSkeleton } from "@/components/crew-list";
 import { Button, buttonClass, cx, SectionTitle, Status } from "@/components/ui";
@@ -149,7 +149,7 @@ async function Match({ params }: { params: Params }) {
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line py-3 text-[14px] text-fg-muted">
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays className="size-4" />
-            <span className="capitalize">{formatWeekday(match.starts_at)}</span> {formatDayMonth(match.starts_at)} u {formatTime(match.starts_at)}
+            <span className="capitalize">{formatWeekday(match.starts_at)}</span> {formatDayMonth(match.starts_at)} u {formatTimeRange(match.starts_at, match.ends_at)}
           </span>
           {match.hall && (
             <span className="inline-flex items-center gap-1.5">

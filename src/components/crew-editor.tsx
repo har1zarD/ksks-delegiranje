@@ -11,11 +11,14 @@ export function CrewEditor({
   value,
   onChange,
   tableOnly,
+  singleReferee,
 }: {
   value: Crew;
   onChange: (c: Crew) => void;
   /** Takmičenje bez sudija i komesara (npr. EuroCup, seniori): prikazuju se samo pomoćne sudije */
   tableOnly?: boolean;
+  /** Nudi i jednog sudiju (termin sa satnicom na utakmici); pravila takmičenja imaju samo dvojku ili trojku */
+  singleReferee?: boolean;
 }) {
   const set = (patch: Partial<Crew>) => onChange({ ...value, ...patch });
 
@@ -28,6 +31,7 @@ export function CrewEditor({
         <Choice
           options={[
             { label: "Bez", active: !value.referees, onClick: () => set({ referees: false }) },
+            ...(singleReferee ? [{ label: "1", active: value.referees && value.refereeCount === 1, onClick: () => set({ referees: true, refereeCount: 1 }) }] : []),
             { label: "2", active: value.referees && value.refereeCount === 2, onClick: () => set({ referees: true, refereeCount: 2 }) },
             { label: "3", active: value.referees && value.refereeCount === 3, onClick: () => set({ referees: true, refereeCount: 3 }) },
           ]}

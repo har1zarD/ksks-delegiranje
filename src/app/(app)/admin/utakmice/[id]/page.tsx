@@ -103,7 +103,13 @@ async function Delegation({ params }: { params: Promise<{ id: string }> }) {
   // Pozicije koje utakmica još nema, za "Dodaj poziciju"
   const addable: { position: Position; label: string }[] = [
     ...(crew.commissioner ? [] : [{ position: "commissioner" as const, label: POSITION_LABEL.commissioner }]),
-    ...(!crew.referees ? [{ position: "referee_1" as const, label: "Sudije (dvojka)" }] : crew.refereeCount === 2 ? [{ position: "referee_3" as const, label: POSITION_LABEL.referee_3 }] : []),
+    ...(!crew.referees
+      ? [{ position: "referee_1" as const, label: "Sudije (dvojka)" }]
+      : crew.refereeCount === 1
+        ? [{ position: "referee_2" as const, label: POSITION_LABEL.referee_2 }]
+        : crew.refereeCount === 2
+          ? [{ position: "referee_3" as const, label: POSITION_LABEL.referee_3 }]
+          : []),
     ...(crew.scorer ? [] : [{ position: "scorer" as const, label: positionName("scorer", crew.digital) }]),
     ...(crew.assistantScorer ? [] : [{ position: "assistant_scorer" as const, label: POSITION_LABEL.assistant_scorer }]),
     ...(crew.timer ? [] : [{ position: "timer" as const, label: POSITION_LABEL.timer }]),
@@ -117,7 +123,7 @@ async function Delegation({ params }: { params: Promise<{ id: string }> }) {
     <div className="flex flex-col gap-8">
       {/* Zaglavlje: datum kao semafor + ekipe */}
       <header className="flex items-start gap-4 sm:gap-6">
-        <DateTile iso={match.starts_at} size="lg" />
+        <DateTile iso={match.starts_at} endIso={match.ends_at} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold text-fg-faint">
             <span>
@@ -417,6 +423,7 @@ async function EditMatch({
         hall_id: match.hall_id,
         date,
         time,
+        end_time: match.ends_at ? isoToSarajevo(match.ends_at).time : null,
         crew: crewOf(match),
         status: match.status,
         notes: match.notes,

@@ -131,6 +131,10 @@ export function periodLabel(p: number) {
 export function formatTime(iso: string) {
   return isoToSarajevo(iso).time;
 }
+/** Satnica: "09:00", a termin s krajem (smjena na turniru) "09:00–12:00" */
+export function formatTimeRange(startsAt: string, endsAt?: string | null) {
+  return endsAt ? `${formatTime(startsAt)}–${formatTime(endsAt)}` : formatTime(startsAt);
+}
 /** Datum bez vremena (kolona tipa date, "2026-10-24") → "24. 10. 2026." */
 export function formatDate(date: string) {
   const { d, m, y } = parts(date);
@@ -208,10 +212,11 @@ export function scoreUndoUntil(enteredAt: string | null, now = Date.now()) {
 /** Koliko utakmica zauzima osobu od početka (s produžecima i pauzama); odsustvo u tom prozoru isključuje delegiranje */
 export const MATCH_MINUTES = 120;
 
-/** Vrijeme koje utakmica zauzima: [početak, početak + MATCH_MINUTES) kao ISO */
-export function matchWindow(startsAt: string) {
+/** Vrijeme koje utakmica zauzima kao ISO: [početak, kraj termina), bez kraja [početak, početak + MATCH_MINUTES) */
+export function matchWindow(startsAt: string, endsAt?: string | null) {
   const start = new Date(startsAt).getTime();
-  return { start: new Date(start).toISOString(), end: new Date(start + MATCH_MINUTES * 60_000).toISOString() };
+  const end = endsAt ? new Date(endsAt).getTime() : start + MATCH_MINUTES * 60_000;
+  return { start: new Date(start).toISOString(), end: new Date(end).toISOString() };
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;

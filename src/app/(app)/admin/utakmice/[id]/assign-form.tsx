@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { SelectInput } from "@/components/select";
 import { Button } from "@/components/ui";
 import type { Candidate } from "@/lib/data/admin";
-import { formatTime, type Position } from "@/lib/format";
+import type { Position } from "@/lib/format";
 import { assign, type AssignState } from "./actions";
 
 /**
@@ -88,7 +88,7 @@ export function groupCandidates(candidates: Candidate[]) {
 /** Desno uz ime: opterećenje u mjesecu i druga utakmica istog dana */
 export function candidateHint(c: Candidate) {
   let text = `${c.monthLoad} u mjesecu`;
-  if (c.sameDay.length) text += `, sudi u ${c.sameDay.map(formatTime).join(" i ")}`;
+  if (c.sameDay.length) text += `, sudi u ${c.sameDay.join(" i ")}`;
   return text;
 }
 

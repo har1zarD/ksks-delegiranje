@@ -36,7 +36,7 @@ export function eligibleFor(
 /** Smije li osoba na poziciju ove utakmice (baca DelegationError s razlogom) */
 async function checkAssignable(db: Db, matchId: string, profileId: string, position: Position) {
   const [{ data: match }, { data: person }] = await Promise.all([
-    db.from("matches").select(`starts_at, ${CREW_COLUMNS}`).eq("id", matchId).maybeSingle(),
+    db.from("matches").select(`starts_at, ends_at, ${CREW_COLUMNS}`).eq("id", matchId).maybeSingle(),
     db.from("profiles").select("full_name, email, role, is_referee, is_table, is_commissioner, table_skills, active").eq("id", profileId).maybeSingle(),
   ]);
   if (!match) throw new DelegationError("Utakmica nije pronađena.");
@@ -45,7 +45,7 @@ async function checkAssignable(db: Db, matchId: string, profileId: string, posit
   if (!eligibleFor(position, person)) throw new DelegationError("Osoba nije registrovana za ovu poziciju.");
 
   // Najavljeno odsustvo koje se preklapa s utakmicom
-  const { start, end } = matchWindow(match.starts_at);
+  const { start, end } = matchWindow(match.starts_at, match.ends_at);
   const { data: away } = await db
     .from("unavailability")
     .select("starts_at, ends_at")

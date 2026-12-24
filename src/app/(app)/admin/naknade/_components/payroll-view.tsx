@@ -242,7 +242,7 @@ export function PayrollItems({ person, editable }: { person: PayrollPerson; edit
               <span className="sm:hidden">{formatDayMonth(i.startsAt)}, </span>
               <span className="font-semibold text-fg">{matchNo(i.number)}</span>, {i.competition}
               {i.kind && ` (${i.kind})`}, {positionName(i.position, i.digital).toLowerCase()}
-              {i.position.startsWith("referee") && (i.refereeCount === 3 ? " (trojka)" : " (dvojka)")}
+              {i.position.startsWith("referee") && (i.refereeCount === 3 ? " (trojka)" : i.refereeCount === 1 ? "" : " (dvojka)")}
             </span>
           </Link>
           <span className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end sm:gap-4">

@@ -1,4 +1,4 @@
-import { absenceParts, formatDayMonth, formatTime, formatWeekday, matchNo, positionName, type Position } from "@/lib/format";
+import { absenceParts, formatDayMonth, formatTimeRange, formatWeekday, matchNo, positionName, type Position } from "@/lib/format";
 import { sendEmail, siteUrl } from "@/lib/email";
 import { absenceEmail, withdrawnEmail } from "@/lib/nomination-email";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,6 +7,7 @@ type MatchInfo = {
   number?: number;
   digital_scoresheet?: boolean;
   starts_at: string;
+  ends_at?: string | null;
   home: { name: string } | null;
   away: { name: string } | null;
   hall: { name: string } | null;
@@ -14,7 +15,7 @@ type MatchInfo = {
 };
 
 function describe(m: MatchInfo) {
-  const when = `${formatWeekday(m.starts_at)} ${formatDayMonth(m.starts_at)} u ${formatTime(m.starts_at)}`;
+  const when = `${formatWeekday(m.starts_at)} ${formatDayMonth(m.starts_at)} u ${formatTimeRange(m.starts_at, m.ends_at)}`;
   return [
     matchNo(m.number),
     `${m.home?.name} – ${m.away?.name}`,

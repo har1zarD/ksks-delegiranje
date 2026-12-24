@@ -1,10 +1,11 @@
 import { crewOf, crewSummary } from "@/lib/crew";
-import { isoToSarajevo, MATCH_STATUS_LABEL, positionName, type MatchStatus, type Position } from "@/lib/format";
+import { formatTime, isoToSarajevo, MATCH_STATUS_LABEL, positionName, type MatchStatus, type Position } from "@/lib/format";
 
 type MatchRow = {
   id: string;
   number: number;
   starts_at: string;
+  ends_at?: string | null;
   round: number | null;
   status: MatchStatus;
   referee_count: number;
@@ -34,6 +35,8 @@ export function matchView(m: MatchRow) {
     broj: m.number,
     datum: date,
     vrijeme: time,
+    // Termin sa satnicom (smjena na turniru): kraj termina; null kod obične utakmice
+    kraj: m.ends_at ? formatTime(m.ends_at) : null,
     takmicenje: m.competition?.name ?? null,
     takmicenje_id: m.competition?.id ?? null,
     kolo: m.round,

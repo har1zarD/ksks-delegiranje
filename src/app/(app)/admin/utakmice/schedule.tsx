@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, FileImage, MapPin } from "lucide-react";
 import { delegatedHere, getAdminMatches, getCompetitions, getHalls, type MatchPayment } from "@/lib/data/admin";
 import { getTeamRanks } from "@/lib/data/results";
 import { matchesLabel } from "@/lib/finance";
-import { dayKey, formatDayHeading, formatTime, formatWeekday, isoToSarajevo, MATCH_STATUS_LABEL, MONTHS_SHORT } from "@/lib/format";
+import { dayKey, formatDayHeading, formatTimeRange, formatWeekday, isoToSarajevo, MATCH_STATUS_LABEL, MONTHS_SHORT } from "@/lib/format";
 import { FilterChip, FilterContent, FilterNavProvider, FilterSegment, FilterSelect, PageLink, PageStep } from "@/components/filter-nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PublishSelection, SelectAll, SelectMatch, type Incomplete } from "@/components/publish";
@@ -220,7 +220,7 @@ export async function MatchSchedule({ sp, mode, basePath }: { sp: ScheduleParams
                         )}
                       >
                         {m.status === "scheduled" && <StaffingTab match={m} staffing={m.staffing} publishedAt={m.published_at} fiba={m.fiba} />}
-                        {selectable && <SelectMatch id={m.id} iso={m.starts_at} label={label} />}
+                        {selectable && <SelectMatch id={m.id} iso={m.starts_at} endIso={m.ends_at} label={label} />}
                         <div className="flex min-w-0 flex-1 flex-col">
                           <div className="flex min-w-0 flex-1 items-start gap-2">
                             <Link href={`/admin/utakmice/${m.id}`} className={cx("flex min-w-0 flex-1 items-center gap-3 py-4", editable && "pb-2.5")}>
@@ -273,7 +273,7 @@ export async function MatchSchedule({ sp, mode, basePath }: { sp: ScheduleParams
                               />
                             </Link>
                             {/* Telefon: dugmad ispod su samo ikonice, pa se termin i dvorana čitaju gore desno */}
-                            {editable && <ScheduleText iso={m.starts_at} hall={m.hall?.name ?? null} hideTime={m.status === "postponed"} />}
+                            {editable && <ScheduleText iso={m.starts_at} endIso={m.ends_at} hall={m.hall?.name ?? null} hideTime={m.status === "postponed"} />}
                           </div>
                           {editable && (
                             <div className={cx("flex flex-wrap items-center gap-x-3 gap-y-2", quick ? "pb-2.5 md:pb-4" : "pb-4")}>
@@ -329,14 +329,14 @@ function PaymentMark({ payment }: { payment: MatchPayment }) {
 }
 
 /** Telefon, gore desno, sitno: datum, ispod vrijeme (odgođena bez vremena), ispod dvorana */
-function ScheduleText({ iso, hall, hideTime }: { iso: string; hall: string | null; hideTime?: boolean }) {
+function ScheduleText({ iso, endIso, hall, hideTime }: { iso: string; endIso?: string | null; hall: string | null; hideTime?: boolean }) {
   const [, month, day] = isoToSarajevo(iso).date.split("-").map(Number);
   return (
     <div className="flex max-w-[45%] shrink-0 flex-col items-end pt-4 text-right text-[12px] font-medium leading-snug text-fg-muted md:hidden">
       <span className="whitespace-nowrap">
         {formatWeekday(iso)}, {day}. {MONTHS_SHORT[month - 1]}
       </span>
-      {!hideTime && <span className="tabular">{formatTime(iso)}</span>}
+      {!hideTime && <span className="tabular">{formatTimeRange(iso, endIso)}</span>}
       <span className={cx("max-w-full truncate", !hall && "text-fg-faint")}>{hall ?? "Bez dvorane"}</span>
     </div>
   );

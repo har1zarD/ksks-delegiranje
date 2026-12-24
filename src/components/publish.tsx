@@ -64,7 +64,7 @@ export function PublishSelection({ children, incomplete = {} }: { children: Reac
 }
 
 /** Datum utakmice kao dugme za označavanje: klik oboji list, kružić u uglu pokazuje da se može označiti */
-export function SelectMatch({ id, iso, label }: { id: string; iso: string; label: string }) {
+export function SelectMatch({ id, iso, endIso, label }: { id: string; iso: string; endIso?: string | null; label: string }) {
   const ctx = useContext(SelectionContext)!;
   const on = ctx.selected.has(id);
   return (
@@ -78,6 +78,7 @@ export function SelectMatch({ id, iso, label }: { id: string; iso: string; label
     >
       <DateTile
         iso={iso}
+        endIso={endIso}
         selected={on}
         className={cx(!on && "shadow-panel group-hover:border-line-hover")}
       />

@@ -23,7 +23,7 @@ const RULES_COMPETITION_SELECT =
 const PAYROLL_SELECT = `
   id, position, status, paid_at, fee_km,
   profile:profiles!assignments_profile_id_fkey!inner ( id, full_name ),
-  match:matches!assignments_match_id_fkey!inner ( id, number, kind, kind_label, starts_at, round, status, referee_count, digital_scoresheet,
+  match:matches!assignments_match_id_fkey!inner ( id, number, kind, kind_label, starts_at, ends_at, round, status, referee_count, digital_scoresheet,
     competition:competitions!matches_competition_id_fkey ( name, short_name, category, sort, ${FEE_RULES} ),
     home:teams!matches_home_team_id_fkey ( name, club:clubs!teams_club_id_fkey ( logo_url ) ),
     away:teams!matches_away_team_id_fkey ( name, club:clubs!teams_club_id_fkey ( logo_url ) ) )

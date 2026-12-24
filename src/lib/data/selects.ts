@@ -2,7 +2,7 @@
 import { CREW_COLUMNS, CREW_DEFAULT_COLUMNS } from "@/lib/crew";
 
 export const MATCH_SELECT = `
-  id, number, kind, kind_label, starts_at, round, status, published_at, clubs_notified_at, ${CREW_COLUMNS}, home_score, away_score, fiba_game_id, fiba_stream_key,
+  id, number, kind, kind_label, starts_at, ends_at, round, status, published_at, clubs_notified_at, ${CREW_COLUMNS}, home_score, away_score, fiba_game_id, fiba_stream_key,
   competition:competitions!matches_competition_id_fkey ( id, name, short_name, category ),
   home:teams!matches_home_team_id_fkey ( id, name, club:clubs!teams_club_id_fkey ( logo_url ) ),
   away:teams!matches_away_team_id_fkey ( id, name, club:clubs!teams_club_id_fkey ( logo_url ) ),
@@ -35,7 +35,7 @@ export const DELEGATION_ASSIGNMENT_SELECT =
   "id, position, status, decline_reason, notified_at, responded_at, paid_at, fee_km, profile:profiles!assignments_profile_id_fkey ( id, full_name, email ), payer:profiles!assignments_paid_by_fkey ( id, full_name, role )" as const;
 
 /** Delegiranja s utakmicom; filtrira se po match.starts_at (zato !inner) */
-export const ASSIGNMENT_WITH_TIME_SELECT = "profile_id, match:matches!assignments_match_id_fkey!inner ( id, starts_at )" as const;
+export const ASSIGNMENT_WITH_TIME_SELECT = "profile_id, match:matches!assignments_match_id_fkey!inner ( id, starts_at, ends_at )" as const;
 
 /** Satnice kola za klubove: takmičenje s ekipama (slobodna ekipa = ekipa bez utakmice u kolu) */
 export const SCHEDULE_COMPETITION_SELECT =
