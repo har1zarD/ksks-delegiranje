@@ -1,78 +1,106 @@
 "use client";
 
-import { startTransition, useActionState, useState, type ReactNode } from "react";
-import { Check, Clock, Sun, X } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Check, Clock, LoaderCircle, Sun, X } from "lucide-react";
 import { TimeField } from "@/components/date-picker";
-import { Button, cx } from "@/components/ui";
+import { buttonClass, cx } from "@/components/ui";
 import { DateTile } from "@/components/match-line";
 import { formatDayHeading } from "@/lib/format";
 import type { DayAvailability, Tournament } from "@/lib/data/tournaments";
-import { saveAvailability, type AvailabilityState } from "./actions";
+import { saveDay } from "./actions";
 
-type Choice = "1" | "0";
 type Hours = "dan" | "sati";
-type Times = { from: string; to: string };
+/** Izbor za jedan dan; dan bez izbora još nije označen */
+type Entry = { available: boolean; hours: Hours; from: string; to: string };
+/** Stanje čuvanja jednog dana; retry = ima smisla pokušati isto ponovo (greška servera ili mreže) */
+type Sync = { state: "saving" } | { state: "saved" } | { state: "error"; message: string; retry?: boolean };
+
+const SAVED: Sync = { state: "saved" };
+
+/** Sačuvano vrijeme otvara satnicu */
+const fromSaved = (a?: DayAvailability): Entry | undefined => a && { available: a.available, hours: a.from || a.to ? "sati" : "dan", from: a.from ?? "", to: a.to ?? "" };
 
 /** Opis izbora za dan, onako kako ga savez vidi */
-function summary(c: Choice | undefined, h: Hours, t: Times) {
-  if (c === "0") return { text: "Nisam dostupan", tone: "text-crest" };
-  if (c !== "1") return { text: "Nije označeno", tone: "text-fg-faint" };
-  if (h === "dan" || (!t.from && !t.to)) return { text: "Dostupan cijeli dan", tone: "text-mint" };
-  return { text: `Dostupan ${t.from && t.to ? `${t.from}–${t.to}` : t.from ? `od ${t.from}` : `do ${t.to}`}`, tone: "text-mint" };
+function summary(e?: Entry) {
+  if (!e) return { text: "Još nije označeno", tone: "text-amber-ink" };
+  if (!e.available) return { text: "Ne mogu", tone: "text-crest" };
+  if (e.hours === "dan" || (!e.from && !e.to)) return { text: "Mogu cijeli dan", tone: "text-mint" };
+  return { text: `Mogu ${e.from && e.to ? `${e.from}–${e.to}` : e.from ? `od ${e.from}` : `do ${e.to}`}`, tone: "text-mint" };
 }
 
 /** Segmentni izbor (radio): istaknut izabrani, boja po značenju */
-function Segment({ name, value, checked, onChange, tone, children }: { name: string; value: string; checked: boolean; onChange: () => void; tone?: string; children: ReactNode }) {
+function Segment({ name, checked, onChange, tone, children }: { name: string; checked: boolean; onChange: () => void; tone?: string; children: ReactNode }) {
   return (
     <label
       className={cx(
-        "flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-[14px] font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fg/30 sm:flex-none sm:py-1.5",
+        "flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2.5 text-[14px] font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fg/30 sm:flex-none sm:py-1.5",
         checked ? cx("bg-panel-3 shadow-segment", tone ?? "text-fg") : "text-fg-muted hover:bg-panel-3/60 hover:text-fg",
       )}
     >
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
       {children}
     </label>
   );
 }
 
-/** Za svaki dan turnira: dostupan / nisam dostupan; dostupan cijeli dan ili u određenoj satnici (od kad do kad) */
+/**
+ * Za svaki dan turnira: mogu / ne mogu; mogu cijeli dan ili samo dio dana (od kad do kad).
+ * Svaki dodir se odmah čuva za taj dan i kartica pokaže "Sačuvano"; nema dugmeta "Sačuvaj".
+ */
 export function AvailabilityForm({ tournament, mine }: { tournament: Tournament; mine: DayAvailability[] }) {
-  const [state, action, pending] = useActionState<AvailabilityState, FormData>(saveAvailability, {});
-  const saved = new Map(mine.map((a) => [a.day, a]));
-  const init = <T,>(f: (a: DayAvailability | undefined) => T) => Object.fromEntries(tournament.days.map((d) => [d, f(saved.get(d))])) as Record<string, T>;
-  const [choice, setChoice] = useState(() => init<Choice | undefined>((a) => (a ? (a.available ? "1" : "0") : undefined)));
-  // Dostupan: cijeli dan ili određena satnica (od–do); sačuvano vrijeme otvara satnicu
-  const [hours, setHours] = useState(() => init<Hours>((a) => (a?.from || a?.to ? "sati" : "dan")));
-  const [times, setTimes] = useState(() => init<Times>((a) => ({ from: a?.from ?? "", to: a?.to ?? "" })));
-  const [dirty, setDirty] = useState(false);
-  const marked = tournament.days.filter((d) => choice[d]).length;
+  const [entries, setEntries] = useState(() => {
+    const saved = new Map(mine.map((a) => [a.day, a]));
+    return Object.fromEntries(tournament.days.map((d) => [d, fromSaved(saved.get(d))]));
+  });
+  const [sync, setSync] = useState<Record<string, Sync | undefined>>(() => Object.fromEntries(mine.map((a) => [a.day, SAVED])));
+  // Redni broj zadnjeg čuvanja po danu: odgovor starijeg zahtjeva ne smije prepisati stanje novijeg
+  const seq = useRef<Record<string, number>>({});
+
+  const persist = async (day: string, entry: Entry) => {
+    const part = entry.available && entry.hours === "sati";
+    const data = { available: entry.available, from: part ? entry.from : "", to: part ? entry.to : "" };
+    const n = (seq.current[day] = (seq.current[day] ?? 0) + 1);
+    const show = (s: Sync) => {
+      if (seq.current[day] === n) setSync((p) => ({ ...p, [day]: s }));
+    };
+    if (data.from && data.to && data.to <= data.from) return show({ state: "error", message: "Vrijeme „do“ mora biti poslije vremena „od“. Ispravi satnicu." });
+
+    show({ state: "saving" });
+    let error: string | undefined;
+    try {
+      error = (await saveDay(tournament.id, day, data)).error;
+    } catch {
+      error = "Nije sačuvano. Provjeri internet pa pokušaj ponovo.";
+    }
+    show(error ? { state: "error", message: error, retry: true } : SAVED);
+  };
+
+  const update = (day: string, patch: Partial<Entry>) => {
+    const next: Entry = { available: true, hours: "dan", from: "", to: "", ...entries[day], ...patch };
+    setEntries((p) => ({ ...p, [day]: next }));
+    void persist(day, next);
+  };
+
+  const total = tournament.days.length;
+  const marked = tournament.days.filter((d) => entries[d]).length;
+  const left = total - marked;
+  const states = tournament.days.map((d) => sync[d]?.state);
 
   return (
-    <form
-      // onSubmit umjesto action={...}: React nakon form akcije resetuje formu, pa bi radio izbori u DOM-u
-      // pali na početno stanje dok ekran (state) i dalje pokazuje izbor, i sljedeće čuvanje ne bi poslalo nijedan dan
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        setDirty(false);
-        startTransition(() => action(data));
-      }}
-      onChange={() => setDirty(true)}
-      className="flex flex-col gap-3"
-    >
-      <input type="hidden" name="tournament" value={tournament.id} />
+    <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
         {tournament.days.map((day) => {
-          const c = choice[day];
-          const s = summary(c, hours[day], times[day]);
+          const entry = entries[day];
+          const st = sync[day];
+          const s = summary(entry);
           const heading = formatDayHeading(day);
+          const id = `${tournament.id}-${day}`;
           return (
             <li
               key={day}
               className={cx(
-                "overflow-hidden rounded-lg border border-l-4 bg-panel shadow-panel transition-colors",
-                c === "1" ? "border-line border-l-mint" : c === "0" ? "border-line border-l-crest" : "border-line border-l-line-strong",
+                "overflow-hidden rounded-lg border border-l-4 border-line bg-panel shadow-panel transition-colors",
+                !entry ? "border-l-amber" : entry.available ? "border-l-mint" : "border-l-crest",
               )}
             >
               <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -80,58 +108,64 @@ export function AvailabilityForm({ tournament, mine }: { tournament: Tournament;
                   <DateTile iso={`${day}T12:00:00Z`} hideTime />
                   <div className="min-w-0">
                     <div className="text-[17px] font-semibold leading-tight tracking-[-0.01em]">{heading}</div>
-                    <div className={cx("mt-1 text-[14px] font-medium", s.tone)}>{s.text}</div>
+                    <div aria-live="polite" className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[14px] font-medium">
+                      <span className={s.tone}>{s.text}</span>
+                      {st?.state === "saving" && (
+                        <span className="inline-flex items-center gap-1 text-fg-muted">
+                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          Čuvam…
+                        </span>
+                      )}
+                      {st?.state === "saved" && (
+                        <span className="inline-flex items-center gap-1 text-fg-muted">
+                          <Check className="size-3.5 text-mint" aria-hidden="true" />
+                          Sačuvano
+                        </span>
+                      )}
+                      {st?.state === "error" && <span className="text-crest">Nije sačuvano</span>}
+                    </div>
                   </div>
                 </div>
                 <div role="radiogroup" aria-label={`Dostupnost, ${heading}`} className="flex gap-0.5 rounded-lg bg-track p-[3px] sm:inline-flex">
-                  <Segment name={`d_${day}`} value="1" checked={c === "1"} onChange={() => setChoice((p) => ({ ...p, [day]: "1" }))} tone="text-mint">
+                  <Segment name={`${id}-d`} checked={entry?.available === true} onChange={() => update(day, { available: true })} tone="text-mint">
                     <Check className="size-4" aria-hidden="true" />
-                    Dostupan
+                    Mogu
                   </Segment>
-                  <Segment name={`d_${day}`} value="0" checked={c === "0"} onChange={() => setChoice((p) => ({ ...p, [day]: "0" }))} tone="text-crest">
+                  <Segment name={`${id}-d`} checked={entry?.available === false} onChange={() => update(day, { available: false })} tone="text-crest">
                     <X className="size-4" aria-hidden="true" />
-                    Nisam dostupan
+                    Ne mogu
                   </Segment>
                 </div>
               </div>
 
-              {c === "1" && (
+              {entry?.available && (
                 <div className="flex flex-col gap-3 border-t border-line bg-panel-2 px-4 py-3.5 sm:flex-row sm:items-end sm:gap-4 sm:px-5">
                   <div role="radiogroup" aria-label={`Satnica, ${heading}`} className="flex gap-0.5 self-stretch rounded-lg bg-track p-[3px] sm:self-end">
-                    <Segment name={`t_${day}`} value="dan" checked={hours[day] === "dan"} onChange={() => setHours((p) => ({ ...p, [day]: "dan" }))}>
+                    <Segment name={`${id}-t`} checked={entry.hours === "dan"} onChange={() => update(day, { hours: "dan" })}>
                       <Sun className="size-4" aria-hidden="true" />
                       Cijeli dan
                     </Segment>
-                    <Segment name={`t_${day}`} value="sati" checked={hours[day] === "sati"} onChange={() => setHours((p) => ({ ...p, [day]: "sati" }))}>
+                    <Segment name={`${id}-t`} checked={entry.hours === "sati"} onChange={() => update(day, { hours: "sati" })}>
                       <Clock className="size-4" aria-hidden="true" />
-                      Određena satnica
+                      Samo dio dana
                     </Segment>
                   </div>
-                  {hours[day] === "sati" && (
+                  {entry.hours === "sati" && (
                     <div className="grid flex-1 grid-cols-2 gap-3 sm:max-w-sm">
-                      <TimeField
-                        label="Od"
-                        name={`od_${day}`}
-                        step={900}
-                        defaultValue={times[day].from}
-                        placeholder="Od početka"
-                        onChange={(v) => {
-                          setTimes((p) => ({ ...p, [day]: { ...p[day], from: v } }));
-                          setDirty(true);
-                        }}
-                      />
-                      <TimeField
-                        label="Do"
-                        name={`do_${day}`}
-                        step={900}
-                        defaultValue={times[day].to}
-                        placeholder="Do kraja"
-                        onChange={(v) => {
-                          setTimes((p) => ({ ...p, [day]: { ...p[day], to: v } }));
-                          setDirty(true);
-                        }}
-                      />
+                      <TimeField label="Mogu od" name={`${id}-od`} step={900} defaultValue={entry.from} placeholder="Od početka" onChange={(v) => update(day, { from: v })} />
+                      <TimeField label="Mogu do" name={`${id}-do`} step={900} defaultValue={entry.to} placeholder="Do kraja" onChange={(v) => update(day, { to: v })} />
                     </div>
+                  )}
+                </div>
+              )}
+
+              {st?.state === "error" && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-crest/25 bg-crest/[0.06] px-4 py-3 text-[14px] font-medium text-crest sm:px-5">
+                  <span>{st.message}</span>
+                  {st.retry && entry && (
+                    <button type="button" onClick={() => void persist(day, entry)} className={buttonClass("secondary")}>
+                      Pokušaj ponovo
+                    </button>
                   )}
                 </div>
               )}
@@ -140,32 +174,40 @@ export function AvailabilityForm({ tournament, mine }: { tournament: Tournament;
         })}
       </ul>
 
-      {/* Traka za čuvanje ostaje pri dnu ekrana (iznad donje navigacije na mobitelu) dok se lista skrola */}
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+72px)] z-20 mt-1 flex items-center justify-between gap-3 rounded-lg border border-line bg-panel/95 px-4 py-3 shadow-pop backdrop-blur sm:px-5 lg:bottom-4">
-        <div className="min-w-0 text-[14px]">
-          {state.error ? (
-            <p role="alert" className="font-medium text-crest">
-              {state.error}
-            </p>
-          ) : state.ok && !dirty ? (
-            <p role="status" className="flex items-center gap-1.5 font-medium text-mint">
-              <Check className="size-4 shrink-0" aria-hidden="true" />
-              Dostupnost je sačuvana
-            </p>
+      {/* Ukupno stanje turnira: šta je sačuvano i šta još treba označiti */}
+      <p
+        role="status"
+        className={cx(
+          "flex items-start gap-2 rounded-lg border px-4 py-3 text-[14px] font-medium sm:px-5",
+          states.includes("error")
+            ? "border-crest/25 bg-crest/[0.06] text-crest"
+            : states.includes("saving")
+              ? "border-line bg-panel text-fg-muted"
+              : left > 0
+                ? "border-amber/40 bg-amber/15 text-amber-ink"
+                : "border-mint/30 bg-mint/[0.08] text-mint",
+        )}
+      >
+        {states.includes("error") ? (
+          "Nešto nije sačuvano. Pogledaj crvenu poruku kod dana."
+        ) : states.includes("saving") ? (
+          <>
+            <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" />
+            Čuvam…
+          </>
+        ) : left > 0 ? (
+          marked === 0 ? (
+            "Kod svakog dana dodirni Mogu ili Ne mogu. Čuva se odmah, ne treba ništa potvrđivati."
           ) : (
-            <p className="text-fg-muted">
-              <span className="font-semibold text-fg">
-                {marked} od {tournament.days.length}
-              </span>{" "}
-              {tournament.days.length === 1 ? "dan označen" : "dana označeno"}
-              {dirty && <span className="hidden sm:inline"> · nesačuvane izmjene</span>}
-            </p>
-          )}
-        </div>
-        <Button type="submit" disabled={pending} className="shrink-0">
-          {pending ? "Čuvam…" : "Sačuvaj"}
-        </Button>
-      </div>
-    </form>
+            `Sačuvano ${marked} od ${total}. Označi još ${left} ${left === 1 ? "dan" : "dana"}.`
+          )
+        ) : (
+          <>
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            Sve je sačuvano i savez vidi tvoj unos. Možeš ga mijenjati dok je unos otvoren.
+          </>
+        )}
+      </p>
+    </div>
   );
 }

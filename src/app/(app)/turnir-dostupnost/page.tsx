@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getMyTournaments } from "@/lib/data/tournaments";
 import { formatDate } from "@/lib/format";
-import { ButtonSkeleton, Skeleton, Text, times } from "@/components/skeleton";
+import { Skeleton, Text, times } from "@/components/skeleton";
 import { Empty, PageHeader, SectionTitle } from "@/components/ui";
 import { AvailabilityForm } from "./availability-form";
 
@@ -15,7 +15,7 @@ export default function TournamentAvailabilityPage() {
       <PageHeader
         icon={<CalendarClock />}
         title="Turnir dostupnost"
-        subtitle="Za svaki dan turnira označi da li si dostupan, cijeli dan ili u određenoj satnici od kad do kad. Izmjene možeš sačuvati dok je unos otvoren."
+        subtitle="Kod svakog dana turnira dodirni Mogu ili Ne mogu. Ako možeš samo dio dana, upiši od kad do kad. Čuva se odmah čim dodirneš, bez dugmeta Sačuvaj."
       />
       <Suspense fallback={<AvailabilitySkeleton />}>
         <Tournaments />
@@ -63,7 +63,6 @@ function AvailabilitySkeleton() {
           </li>
         ))}
       </ul>
-      <ButtonSkeleton className="w-40" />
     </Skeleton>
   );
 }
