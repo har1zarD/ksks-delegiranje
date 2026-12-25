@@ -1,0 +1,173 @@
+takmicenje,kategorija,kolo,broj,datum,vrijeme,dvorana,domacin,gost,domacin_poeni,gost_poeni,c1,c2,c3,c4,produzeci,status,vrsta,gledalaca,fiba_id,fiba_zamijenjeni_timovi,utakmica_id
+Pioniri — Grupa 1,pioniri,1,4,2026-10-25,00:00,SD Zetra teren 1,KK Bosna - Spars,KK Igman,70,50,,,,,,odigrana,league,,,,404dfe99-ae2c-40d1-ac5a-ddc6ff868d7b
+Pioniri — Grupa 1,pioniri,1,3,2026-10-25,09:00,SD Zetra teren 1,KK Ilidža Orange,KK GEN,114,31,29:5,22:8,35:8,28:10,,odigrana,league,,2947494,,d3ff1b79-94cd-4a58-b800-a3c3f605c438
+Pioniri — Grupa 1,pioniri,1,1,2026-10-25,10:45,SD Zetra teren 1,KK Realway,KK MVP Richmond Park,90,53,27:14,21:13,19:15,23:11,,odigrana,league,,2947495,,784ea23d-d510-4e05-a846-6b9c0b5a8398
+Pioniri — Grupa 1,pioniri,1,5,2026-10-25,12:30,SD Zetra teren 1,KK Feniks,KK Bošnjak,36,100,8:22,16:17,7:32,5:29,,odigrana,league,,2947496,,0da2fcd4-5fd2-44a8-b678-22713d7abe4d
+Pioniri — Grupa 1,pioniri,1,2,2026-10-25,14:15,SD Zetra teren 1,KK Koš,KK Mladost,79,64,27:7,13:11,16:26,23:20,,odigrana,league,,2947497,,83236869-1592-4c22-a35b-287c3d86b792
+Pioniri — Grupa 1,pioniri,2,6,2026-11-01,10:00,SD Zetra teren 1,KK Igman,KK Feniks,75,53,15:20,26:7,25:10,9:16,,odigrana,league,30,2950511,,ed96d4e6-493d-4775-a8a9-9fec3889ca64
+Pioniri — Grupa 1,pioniri,2,7,2026-11-01,11:45,SD Zetra teren 1,KK GEN,KK Bosna - Spars,12,158,4:28,0:52,0:41,8:37,,odigrana,league,80,2950512,,3618b033-0fc2-4f02-b3b7-e221aa6e269b
+Pioniri — Grupa 1,pioniri,2,8,2026-11-01,13:30,SD Zetra teren 1,KK MVP Richmond Park,KK Bošnjak,68,54,21:20,20:11,16:8,11:15,,odigrana,league,30,2950509,,403c8031-4204-4522-89ee-806ae3750dcd
+Pioniri — Grupa 1,pioniri,2,9,2026-11-01,15:15,SD Zetra teren 1,KK Mladost,KK Ilidža Orange,35,90,6:26,12:21,7:19,10:24,,odigrana,league,20,2950510,,b128a40d-3e3d-4cb6-bb65-a95f8ec9b922
+Pioniri — Grupa 1,pioniri,2,10,2026-11-11,20:30,SD Zetra teren 1,KK Realway,KK Koš,59,51,19:10,15:15,8:17,17:9,,odigrana,league,2,2954978,true,99d8a2f6-b083-484f-af72-f3fa61cdc8db
+Pioniri — Grupa 1,pioniri,3,13,2026-11-07,16:00,SD Skenderija D1,KK Bosna - Spars,KK Mladost,119,48,27:11,24:12,34:11,34:14,,odigrana,league,70,2952342,,86225864-b4ef-4c29-adab-a0073504dc16
+Pioniri — Grupa 1,pioniri,3,11,2026-11-08,09:00,SD Zetra teren 2,KK Feniks,KK GEN,45,70,10:15,12:23,11:18,12:14,,odigrana,league,20,2952343,,6926ca57-7e57-4dae-8d90-10546385462a
+Pioniri — Grupa 1,pioniri,3,14,2026-11-08,09:00,SD Zetra teren 1,KK Koš,KK MVP Richmond Park,74,50,9:18,24:9,19:13,22:10,,odigrana,league,50,2952344,,7af2b78b-19b0-4088-a34f-6408c7c29e95
+Pioniri — Grupa 1,pioniri,3,12,2026-11-08,10:45,SD Zetra teren 2,KK Bošnjak,KK Igman,69,57,23:15,14:17,11:13,21:12,,odigrana,league,15,2952345,,c9043d77-e533-4e16-907e-89c83396fa2a
+Pioniri — Grupa 1,pioniri,3,15,2026-11-08,10:45,SD Zetra teren 1,KK Ilidža Orange,KK Realway,81,85,22:19,23:23,19:19,17:24,,odigrana,league,50,2952346,,1176762a-9ddb-4f71-95a1-8e922fa05ee8
+Pioniri — Grupa 1,pioniri,4,16,2026-11-14,09:00,SD Skenderija D2,KK MVP Richmond Park,KK Igman,85,44,15:6,22:15,29:9,19:14,,odigrana,league,30,2955046,,c9179c08-f16a-4434-aa0c-717323fe7cbe
+Pioniri — Grupa 1,pioniri,4,17,2026-11-14,10:45,SD Skenderija D2,KK Koš,KK Ilidža Orange,40,83,9:19,6:23,6:28,19:13,,odigrana,league,30,2955047,,a16b8f93-54fc-4e32-8100-96fc900ab54b
+Pioniri — Grupa 1,pioniri,4,19,2026-11-14,12:30,SD Skenderija D2,KK Mladost,KK Feniks,82,28,24:4,27:10,14:0,17:14,,odigrana,league,30,2955048,,1cd7c2d2-3769-4e26-ba6a-473a38d0417c
+Pioniri — Grupa 1,pioniri,4,18,2026-11-14,14:00,SD Skenderija D2,KK GEN,KK Bošnjak,66,88,20:17,15:27,18:22,13:22,,odigrana,league,15,2955049,,399e5ebc-392a-467c-98f8-b942bb17a03d
+Pioniri — Grupa 1,pioniri,4,20,2026-11-15,14:00,SD Skenderija D1,KK Realway,KK Bosna - Spars,54,87,11:26,14:25,16:14,13:22,,odigrana,league,,2955051,,b8be7bc8-8897-4813-b9c0-c9705c59a316
+Pioniri — Grupa 1,pioniri,5,22,2026-11-21,09:00,SD Skenderija D2,KK Igman,KK GEN,82,51,13:8,33:22,18:12,18:9,,odigrana,league,,2959008,,0617aecd-62f7-4c44-99ab-34ed9b49d134
+Pioniri — Grupa 1,pioniri,5,21,2026-11-21,12:30,SD Skenderija D1,KK Bosna - Spars,KK Koš,88,45,20:9,23:14,27:12,18:10,,odigrana,league,,2959011,,6f5463ca-17b6-48ea-be8f-de4fdbde0c0a
+Pioniri — Grupa 1,pioniri,5,24,2026-11-22,10:30,SD Skenderija D2,KK Bošnjak,KK Mladost,69,60,22:14,6:17,14:13,13:11,14:5,odigrana,league,20,2959012,,0678c869-1f50-4300-a3e1-1934831c7466
+Pioniri — Grupa 1,pioniri,5,23,2026-11-22,12:00,SD Skenderija D2,KK Feniks,KK Realway,29,121,4:26,8:34,11:30,6:31,,odigrana,league,30,2959009,,1abb61db-8d58-4780-b949-7987bfacab0d
+Pioniri — Grupa 1,pioniri,5,25,2026-11-22,14:15,SD Skenderija D1,KK Ilidža Orange,KK MVP Richmond Park,65,38,18:14,18:2,16:12,13:10,,odigrana,league,50,2959010,,d080c799-b9c4-4343-841b-de71f4cf5ef1
+Pioniri — Grupa 1,pioniri,6,30,2026-11-28,10:45,SD Skenderija D1,KK Ilidža Orange,KK Bosna - Spars,51,78,17:19,15:20,14:21,5:18,,odigrana,league,50,2960838,,909e6caf-8106-41e9-99ed-f23d948c86c4
+Pioniri — Grupa 1,pioniri,6,28,2026-11-28,14:15,SD Skenderija D1,KK Mladost,KK Igman,84,41,17:13,24:12,19:7,24:9,,odigrana,league,20,2960839,,40502cd8-4754-43bb-901f-ce6f3448b2f6
+Pioniri — Grupa 1,pioniri,6,27,2026-11-29,09:00,SD Skenderija D1,KK MVP Richmond Park,KK GEN,80,39,17:3,18:14,22:12,23:10,,odigrana,league,,2960840,,09e37d68-2a4b-4ed5-aa21-91151b3bb5b7
+Pioniri — Grupa 1,pioniri,6,29,2026-11-29,12:30,SD Skenderija D1,KK Koš,KK Feniks,103,42,39:7,30:11,18:8,16:16,,odigrana,league,,2960841,,7e69dcef-f0f9-4890-aa75-69830286fe96
+Pioniri — Grupa 1,pioniri,6,26,2026-12-10,21:00,SD Skenderija D2,KK Realway,KK Bošnjak,85,67,21:19,14:14,18:15,32:19,,odigrana,league,20,2966624,,df8dba15-8ece-4459-9943-7804c10ec026
+Pioniri — Grupa 1,pioniri,7,35,2026-12-05,09:00,SD Skenderija D1,KK GEN,KK Mladost,38,111,13:33,6:34,13:32,6:12,,odigrana,league,20,2964334,,8100a83b-404d-4d63-8dc9-39dfcac47d36
+Pioniri — Grupa 1,pioniri,7,31,2026-12-06,09:00,SD Skenderija D2,KK Feniks,KK Ilidža Orange,23,107,6:23,9:27,2:33,6:24,,odigrana,league,20,2964339,,204f32fc-dc1e-4487-b0ec-625d1b141480
+Pioniri — Grupa 1,pioniri,7,33,2026-12-06,10:30,SD Skenderija D2,KK Bošnjak,KK Koš,40,72,9:22,15:12,6:15,10:23,,odigrana,league,20,2964340,,a50b68af-8cac-4961-bcb0-a3e151505316
+Pioniri — Grupa 1,pioniri,7,32,2026-12-06,12:30,SD Skenderija D1,KK Bosna - Spars,KK MVP Richmond Park,70,45,21:17,10:10,23:12,16:6,,odigrana,league,50,2964341,,583e0a44-8021-4ac9-b5fe-002ed1f6e55f
+Pioniri — Grupa 1,pioniri,8,38,2026-12-12,00:00,,KK Bosna - Spars,KK Feniks,100,50,,,,,,odigrana,league,,,,dd878971-eed2-4a3e-a1ae-b8de40698f0e
+Pioniri — Grupa 1,pioniri,8,37,2026-12-12,09:00,SD Skenderija D1,KK Ilidža Orange,KK Bošnjak,81,40,24:11,17:9,19:12,21:8,,odigrana,league,,2966640,,89ccefca-a115-4c13-8af6-99c2690cb7a6
+Pioniri — Grupa 1,pioniri,8,39,2026-12-13,09:00,SD Skenderija D1,KK Koš,KK Igman,91,36,22:10,17:1,28:9,24:16,,odigrana,league,20,2966642,,9ce3d306-aebb-4ae9-9978-e634545df5ed
+Pioniri — Grupa 1,pioniri,8,36,2026-12-13,10:45,SD Skenderija D1,KK Realway,KK GEN,147,60,45:14,43:16,37:17,22:13,,odigrana,league,50,2966643,,b885ab6d-98d6-41f2-a11e-1589c252cf64
+Pioniri — Grupa 1,pioniri,8,40,2026-12-13,12:30,SD Skenderija D1,KK MVP Richmond Park,KK Mladost,66,44,17:16,18:14,19:6,12:8,,odigrana,league,50,2966644,,1e394d68-0284-4bf0-9111-4074acd4479e
+Pioniri — Grupa 1,pioniri,9,42,2026-12-19,12:30,SD Skenderija D1,KK Bošnjak,KK Bosna - Spars,45,121,14:18,13:39,10:29,8:35,,odigrana,league,,2969216,,a321ae41-568d-41fd-b70a-37a24b3171fa
+Pioniri — Grupa 1,pioniri,9,41,2026-12-19,13:00,SD Skenderija D2,KK Feniks,KK MVP Richmond Park,34,84,10:11,13:18,4:30,7:25,,odigrana,league,25,2969218,,55dd463e-e6a4-4689-a0b0-6f67095ec3ef
+Pioniri — Grupa 1,pioniri,9,43,2026-12-20,09:00,SD Skenderija D2,KK Igman,KK Ilidža Orange,46,123,11:34,16:32,4:33,15:24,,odigrana,league,,2969219,,6e148851-6d98-41fd-877b-595fea77ea56
+Pioniri — Grupa 1,pioniri,9,45,2026-12-20,09:00,SD Skenderija D1,KK Mladost,KK Realway,65,101,15:32,19:21,8:34,23:14,,odigrana,league,40,2969220,,e34bf075-c27e-4119-aa2d-e419931950e3
+Pioniri — Grupa 2,pioniri,1,1,2026-11-01,09:30,SD Hrasnica,KK Realway Bijeli,KK Huskies,126,33,34:4,32:7,33:10,27:12,,odigrana,league,,2950516,,da80fb9a-66bd-40c8-8b36-a8715182b8a9
+Pioniri — Grupa 2,pioniri,1,2,2026-11-01,10:45,SD Hrasnica,KK MVP B,KK Realway Akademija,32,50,11:9,4:22,6:5,11:14,,odigrana,league,,2950519,,4f0891c2-a92a-4148-b3ee-d34f43a388c2
+Pioniri — Grupa 2,pioniri,1,3,2026-11-01,12:00,SD Hrasnica,KK Koš B,KK BBY,36,52,6:5,6:18,15:15,9:14,,odigrana,league,,2950517,,7e0f7502-f18a-404a-9dbc-805a18292778
+Pioniri — Grupa 2,pioniri,1,4,2026-11-01,13:15,SD Hrasnica,KK Realway Plavi,KK Ilidža Black,29,56,11:8,0:14,8:15,10:19,,odigrana,league,,2950518,,5765d2fd-962e-41a6-b192-327a3fcc786e
+Pioniri — Grupa 2,pioniri,2,6,2026-11-14,09:30,SD Hrasnica,KK BBY,KK Realway Plavi,39,41,5:13,0:13,22:6,12:9,,odigrana,league,,2955042,,25a31801-ec2a-4b75-a49c-2b205b76d4b5
+Pioniri — Grupa 2,pioniri,2,7,2026-11-22,09:00,SD Hrasnica,KK Realway Akademija,KK Koš B,69,51,31:9,7:13,13:19,18:10,,odigrana,league,,2959005,,c3ba7c0f-87a2-4c2d-ac88-c57acfdca93f
+Pioniri — Grupa 2,pioniri,2,8,2026-11-22,10:15,SD Hrasnica,KK Realway Bijeli,KK MVP B,70,36,20:8,15:9,18:10,17:9,,odigrana,league,,2959006,,7d3f8609-d9bf-4421-9510-04ea7b59be10
+Pioniri — Grupa 2,pioniri,2,5,2026-11-22,11:30,SD Hrasnica,KK Huskies,KK Ilidža Black,37,95,6:34,10:21,8:19,13:21,,odigrana,league,,2959007,,c5e237d5-a003-49ff-82f6-472b28645c9a
+Pioniri — Grupa 2,pioniri,3,10,2026-11-29,09:00,SD Skenderija D2,KK Koš B,KK Realway Plavi,44,79,13:21,9:23,18:12,4:23,,odigrana,league,,2960835,,908b780c-9f56-4aa2-aca2-50c822f94371
+Pioniri — Grupa 2,pioniri,3,12,2026-11-29,10:15,SD Skenderija D2,KK Ilidža Black,KK BBY,68,41,10:6,20:20,20:6,18:9,,odigrana,league,,2960836,,71871d05-cdf3-4ad6-b457-2c03d24d319f
+Pioniri — Grupa 2,pioniri,3,9,2026-11-29,11:30,SD Skenderija D2,KK MVP B,KK Huskies,52,38,19:13,6:4,14:13,13:8,,odigrana,league,,2960837,,9b062958-1066-489b-b873-7e799b7ac572
+Pioniri — Grupa 2,pioniri,4,16,2026-12-13,09:00,SD Skenderija D2,KK MVP B,KK Koš B,52,45,16:13,12:7,15:16,9:9,,odigrana,league,,2966634,,7f8b9362-05d8-4862-8ea4-37f002a231c6
+Pioniri — Grupa 2,pioniri,4,15,2026-12-13,10:15,SD Skenderija D2,KK Realway Bijeli,KK Realway Plavi,75,52,16:15,17:12,22:5,20:20,,odigrana,league,,2966635,,eaa3eb98-cbc3-4b39-b5ce-a31b5eb77a71
+Pioniri — Grupa 2,pioniri,4,13,2026-12-13,11:30,SD Skenderija D2,KK Huskies,KK BBY,44,51,8:16,10:12,13:13,13:10,,odigrana,league,,2966636,,4698a3d6-48d4-46dd-9f04-792fb607fa4a
+Pioniri — Grupa 2,pioniri,4,14,2026-12-13,12:45,SD Skenderija D2,KK Realway Akademija,KK Ilidža Black,44,62,10:21,11:11,11:15,12:15,,odigrana,league,,2966637,,1e9a5b26-456d-4979-835c-7a43dcb65780
+Pioniri — Grupa 2,pioniri,,29,2026-12-12,10:30,SD Umihana Čuvidina,KK Realway Bijeli,KK Realway Akademija,88,65,21:14,16:19,30:18,21:14,,odigrana,league,,-2966635,,1648a22f-618f-4292-9062-1990531f2279
+Kadeti — Grupa 1,kadeti,1,1,2026-10-30,20:15,SD Burch,KK Igman Richmond Park,KK MVP,81,40,22:10,19:6,24:8,16:16,,odigrana,league,30,2950221,,44013cf3-b5e0-4983-af7d-da3026f86626
+Kadeti — Grupa 1,kadeti,1,2,2026-10-31,13:30,SD Zetra teren 1,KK Bosna - Spars,KK Ilidža Orange,104,51,30:8,27:19,27:8,20:16,,odigrana,league,20,2950488,,2380aea8-4d00-4a7f-a265-4e00ce55e705
+Kadeti — Grupa 1,kadeti,1,3,2026-10-31,15:15,SD Zetra teren 1,KK Realway,KK Feniks,146,59,40:21,44:12,23:11,39:15,,odigrana,league,40,2950489,,3b3833a5-2447-482d-8c85-0bafcb7800ab
+Kadeti — Grupa 1,kadeti,1,4,2026-10-31,17:00,SD Zetra teren 1,KK Igman,KK Koš,71,86,14:17,12:23,15:16,30:30,,odigrana,league,30,2950490,,3eedcef0-cba5-43a1-a9df-b4fb6bf71415
+Kadeti — Grupa 1,kadeti,2,7,2026-11-07,09:00,SD Skenderija D1,KK Ilidža Orange,KK Realway,64,97,15:25,17:26,11:17,21:29,,odigrana,league,20,2952347,,168548c8-cdd3-4715-a614-3007e1b498e8
+Kadeti — Grupa 1,kadeti,2,6,2026-11-07,10:45,SD Skenderija D1,KK Feniks,KK Igman,44,57,12:8,4:18,13:18,15:13,,odigrana,league,30,2952348,,d8264d33-8984-4908-a76c-5c48bcd83109
+Kadeti — Grupa 1,kadeti,2,8,2026-11-07,12:30,SD Skenderija D1,KK Igman Richmond Park,KK Bosna - Spars,70,91,17:22,15:23,21:20,17:26,,odigrana,league,30,2952349,,fa4ad420-e017-4369-b58e-033769941f74
+Kadeti — Grupa 1,kadeti,2,5,2026-11-08,14:15,SD Zetra teren 1,KK MVP,KK Koš,61,117,8:37,15:23,13:24,25:33,,odigrana,league,20,2952350,,8a2e7172-2392-400e-bf48-1166b997ba19
+Kadeti — Grupa 1,kadeti,3,9,2026-11-14,10:45,SD Skenderija D1,KK Bosna - Spars,KK MVP,114,43,36:10,34:6,25:12,19:15,,odigrana,league,,2955053,,727f55ca-cd80-406d-a992-6a61d7907808
+Kadeti — Grupa 1,kadeti,3,10,2026-11-14,14:15,SD Skenderija D1,KK Realway,KK Igman Richmond Park,79,66,21:18,16:10,19:24,23:14,,odigrana,league,40,2955054,,c6b645ac-b650-4fe9-a778-1ace2ee13d1f
+Kadeti — Grupa 1,kadeti,3,11,2026-11-15,10:45,SD Skenderija D1,KK Igman,KK Ilidža Orange,67,57,13:18,17:14,18:13,19:12,,odigrana,league,30,2955055,,d197c37d-3217-4a73-9635-9f1d1023d431
+Kadeti — Grupa 1,kadeti,3,12,2026-11-15,12:30,SD Skenderija D1,KK Koš,KK Feniks,76,53,28:4,15:21,20:12,13:16,,odigrana,league,,2955056,,22393ff5-2eac-460e-8b2b-4b064bb38e07
+Kadeti — Grupa 1,kadeti,4,13,2026-11-21,14:15,SD Skenderija D1,KK MVP,KK Feniks,52,58,10:11,13:17,15:15,14:15,,odigrana,league,50,2959001,,786abd94-770c-47e2-b01c-0fe951fa6f0f
+Kadeti — Grupa 1,kadeti,4,14,2026-11-21,16:00,SD Skenderija D1,KK Ilidža Orange,KK Koš,49,73,6:19,17:11,14:20,12:23,,odigrana,league,30,2959002,,af349e97-e926-46aa-9a33-75a7ce8e65a9
+Kadeti — Grupa 1,kadeti,4,16,2026-11-22,12:30,SD Skenderija D1,KK Bosna - Spars,KK Realway,109,88,31:25,20:26,25:25,33:12,,odigrana,league,100,2959003,,a58f7e53-b35d-4983-8d90-e6dc0c95f0f9
+Kadeti — Grupa 1,kadeti,4,15,2026-11-22,16:00,SD Skenderija D1,KK Igman Richmond Park,KK Igman,86,60,22:22,26:13,20:11,18:14,,odigrana,league,20,2959004,,25aa493c-6ed5-400f-a5a9-5456a1fc2b55
+Kadeti — Grupa 1,kadeti,5,18,2026-12-05,10:45,SD Skenderija D1,KK Igman,KK Bosna - Spars,69,108,26:30,10:23,11:31,22:24,,odigrana,league,40,2964323,,7d5e9a27-406b-489c-9364-dd933088541d
+Kadeti — Grupa 1,kadeti,5,19,2026-12-05,12:30,SD Skenderija D1,KK Koš,KK Igman Richmond Park,86,93,23:28,17:20,25:16,21:29,,odigrana,league,50,2964322,,4dec5aa6-ddfb-477a-8db8-32454256abe3
+Kadeti — Grupa 1,kadeti,5,20,2026-12-05,14:15,SD Skenderija D1,KK Feniks,KK Ilidža Orange,36,63,10:28,8:14,8:6,10:15,,odigrana,league,,2964324,,239b4670-49e4-4c85-9504-aaa07256d144
+Kadeti — Grupa 1,kadeti,5,17,2026-12-06,16:00,SD Skenderija D1,KK Realway,KK MVP,93,59,28:6,20:17,22:18,23:18,,odigrana,league,70,2964325,,4c0bd3f0-127a-42b3-a833-73b40ac47507
+Kadeti — Grupa 1,kadeti,6,24,2026-12-12,10:45,SD Skenderija D1,KK Realway,KK Igman,70,49,15:19,12:6,19:8,24:16,,odigrana,league,,2966645,,29b40053-15ba-4dac-a2b1-b8ca0dcd87cf
+Kadeti — Grupa 1,kadeti,6,23,2026-12-12,12:30,SD Skenderija D1,KK Bosna - Spars,KK Koš,94,57,20:20,23:9,29:16,22:12,,odigrana,league,40,2966646,,77c4df37-6b11-45ac-93ed-22fa866773e4
+Kadeti — Grupa 1,kadeti,6,21,2026-12-13,14:15,SD Skenderija D1,KK MVP,KK Ilidža Orange,44,57,14:10,18:18,8:6,4:23,,odigrana,league,40,2966647,,68a65b60-b4d4-48fa-8b18-47b024d1a0f7
+Kadeti — Grupa 1,kadeti,6,22,2026-12-13,16:00,SD Skenderija D1,KK Igman Richmond Park,KK Feniks,110,50,26:12,26:17,28:6,30:15,,odigrana,league,,2966648,,ae21bd92-5e85-41ff-a272-907dd9facdf8
+Kadeti — Grupa 1,kadeti,7,28,2026-12-19,10:45,SD Skenderija D1,KK Ilidža Orange,KK Igman Richmond Park,38,94,6:24,6:20,8:25,18:25,,odigrana,league,20,2969213,,7d4e2d5e-5e1a-4ec4-9870-7a21f8377a47
+Kadeti — Grupa 1,kadeti,7,26,2026-12-19,14:30,SD Skenderija D1,KK Koš,KK Realway,95,102,19:25,14:30,28:19,34:28,,odigrana,league,,2969212,,91d11f89-d530-4498-8965-561749f8e461
+Kadeti — Grupa 1,kadeti,7,27,2026-12-20,10:45,SD Skenderija D1,KK Feniks,KK Bosna - Spars,36,93,6:28,9:28,10:22,11:15,,odigrana,league,30,2969214,,f48aa66c-99b6-491c-84bf-5339ea7e48c8
+Kadeti — Grupa 1,kadeti,7,25,2026-12-20,16:00,SD Skenderija D1,KK Igman,KK MVP,70,53,19:10,20:11,17:16,14:16,,odigrana,league,30,2969215,,cb18a681-9d8e-4a7d-b772-6860fba5b949
+Kadeti — Grupa 2,kadeti,1,3,2026-11-08,09:00,SD Hrasnica,KK Realway Bijeli,KK GEN,43,80,10:24,11:18,4:24,18:14,,odigrana,league,,2952881,,7cfb783b-c954-4ab8-97ef-ce7be8bdc12a
+Kadeti — Grupa 2,kadeti,1,2,2026-11-08,10:15,SD Hrasnica,KK MVP Richmond Park,KK BBY,47,30,16:4,6:8,14:9,11:9,,odigrana,league,,2952882,,f9733f02-c943-4093-b347-52a1f2cee932
+Kadeti — Grupa 2,kadeti,1,4,2026-11-08,11:30,SD Hrasnica,KK BBY 3x3,KK Ilidža Black,40,27,10:7,13:6,1:6,16:8,,odigrana,league,,2952883,,afd0b9f4-293f-4ead-aca9-9d9a6f46a261
+Kadeti — Grupa 2,kadeti,1,5,2026-11-08,12:45,SD Hrasnica,KK Realway Plavi,KK Mladost,37,52,8:6,8:17,11:21,10:8,,odigrana,league,,2952884,,59d0fa7d-ad34-43f5-9d25-45817e07f105
+Kadeti — Grupa 2,kadeti,1,1,2026-11-08,14:00,SD Hrasnica,KK Koš B,KK Hrasnica,55,50,7:13,16:15,15:4,17:18,,odigrana,league,,2952885,,a994d348-cd84-4067-99d9-64790d530c1b
+Kadeti — Grupa 2,kadeti,2,7,2026-11-21,10:30,SD Skenderija D2,KK Point,KK MVP Richmond Park,49,45,16:18,14:6,12:7,7:14,,odigrana,league,,2958996,,d1e31480-3529-420c-b441-42f9c61bf6c0
+Kadeti — Grupa 2,kadeti,2,6,2026-11-21,11:45,SD Skenderija D2,KK Hrasnica,KK Realway Bijeli,39,29,8:4,15:8,10:8,6:9,,odigrana,league,,2958998,,37a79cd9-b704-481b-967c-a6e265494b2f
+Kadeti — Grupa 2,kadeti,2,9,2026-11-21,13:15,SD Skenderija D2,KK Ilidža Black,KK Realway Plavi,74,47,15:11,18:7,27:13,14:16,,odigrana,league,,2958997,,29a89505-e0ee-42fb-8243-dd2a266db3e5
+Kadeti — Grupa 2,kadeti,2,8,2026-11-21,14:30,SD Skenderija D2,KK BBY,KK BBY 3x3,38,53,9:8,4:19,12:15,13:11,,odigrana,league,,2958999,,6678b9be-5c65-4661-a705-f2adf6400cf1
+Kadeti — Grupa 2,kadeti,2,10,2026-11-21,15:45,SD Skenderija D2,KK Mladost,KK Koš B,42,68,8:30,7:14,12:9,15:15,,odigrana,league,,2959000,,fb58ff16-1906-42ef-a2ff-db87e643e2fe
+Kadeti — Grupa 2,kadeti,3,15,2026-12-06,08:30,SD Hrasnica,KK GEN,KK Hrasnica,79,45,18:6,22:13,18:13,21:13,,odigrana,league,,2964298,,c08c808f-66d0-4ad6-89d4-9a329015c6a3
+Kadeti — Grupa 2,kadeti,3,12,2026-12-06,09:45,SD Hrasnica,KK Koš B,KK Ilidža Black,51,42,14:6,9:13,11:11,17:12,,odigrana,league,,2964299,,6e4a7aa9-878f-4e64-a408-e4b72acd6925
+Kadeti — Grupa 2,kadeti,3,13,2026-12-06,11:00,SD Hrasnica,KK Realway Plavi,KK BBY,69,46,16:11,10:23,23:7,20:5,,odigrana,league,,2964300,,9e696e0e-93cc-4d2e-bc36-df3aff7942e9
+Kadeti — Grupa 2,kadeti,3,11,2026-12-06,12:15,SD Hrasnica,KK Realway Bijeli,KK Mladost,46,78,14:15,16:20,11:24,5:19,,odigrana,league,,2964301,,3e024650-1130-41e4-a984-bb675d8c0b6f
+Kadeti — Grupa 2,kadeti,3,14,2026-12-06,13:30,SD Hrasnica,KK BBY 3x3,KK Point,67,49,18:1,19:16,16:21,14:11,,odigrana,league,,2964305,,4e153806-2aba-451f-911f-50846329525e
+Kadeti — Grupa 2,kadeti,4,18,2026-12-19,09:00,SD Hrasnica,KK Ilidža Black,KK Realway Bijeli,56,60,19:15,15:15,15:16,7:14,,odigrana,league,,2969210,,9251b350-6c3a-49ce-8a16-35412b31b6d1
+Kadeti — Grupa 2,kadeti,4,16,2026-12-19,10:15,SD Hrasnica,KK Point,KK Realway Plavi,78,46,15:11,21:16,18:11,24:8,,odigrana,league,,2969211,,440bf9fa-0de1-499e-af7e-f996f38782f7
+Kadeti — Grupa 2,kadeti,4,17,2026-12-19,11:30,SD Hrasnica,KK BBY,KK Koš B,30,92,12:19,9:23,6:23,3:27,,odigrana,league,,2969206,,337a6852-22b9-4eb1-ab01-28dc55a490f4
+Kadeti — Grupa 2,kadeti,4,19,2026-12-19,12:45,SD Hrasnica,KK Mladost,KK GEN,45,71,12:16,10:15,10:21,13:19,,odigrana,league,,2969207,,e80b07b6-5471-431a-af02-229aa1e54cee
+Kadeti — Grupa 2,kadeti,4,20,2026-12-19,14:00,SD Hrasnica,KK MVP Richmond Park,KK BBY 3x3,54,57,5:16,24:18,6:13,19:10,,odigrana,league,,2969208,,5f6c0a78-3053-473f-a705-4f412420a262
+Juniori,juniori,1,1,2026-10-30,21:30,SD Burch,KK Igman Richmond Park,KK Feniks,118,39,24:10,35:10,31:8,28:11,,odigrana,league,20,2950222,,60e4e377-829a-41d1-b250-3d1b1d6792dd
+Juniori,juniori,1,4,2026-10-31,10:00,SD Zetra teren 1,KK Bosna - Spars,KK GEN,138,51,29:11,40:9,27:10,42:21,,odigrana,league,30,2950486,,1e4b4aa3-47c8-435d-8936-e9b2047f1d1d
+Juniori,juniori,1,2,2026-10-31,11:45,SD Zetra teren 1,KK Realway,KK BBY 3x3,77,59,17:10,19:6,16:29,25:14,,odigrana,league,20,2950487,,e3d7c442-4f3b-48ae-8562-160f4d4efb85
+Juniori,juniori,1,3,2026-11-05,20:00,SD Zetra teren 1,KK Koš,KK Ilidža IUS,83,76,21:19,17:18,20:19,25:20,,odigrana,league,,2952506,,d5cca2ee-a998-4d46-88b9-04326e439ab7
+Juniori,juniori,2,8,2026-11-05,17:30,SD Burch,KK Point,KK Igman Richmond Park,66,130,13:28,23:27,17:41,13:34,,odigrana,league,30,2952338,,fd399420-263d-4833-af57-e9552edf5aac
+Juniori,juniori,2,7,2026-11-07,14:15,SD Skenderija D1,KK Feniks,KK Realway,53,104,19:33,11:20,11:25,12:26,,odigrana,league,30,2952339,,de2ff3f5-2e5d-4e48-a12f-5dfe8b435d3e
+Juniori,juniori,2,5,2026-11-08,12:30,SD Zetra teren 1,KK Ilidža IUS,KK Bosna - Spars,69,111,18:34,19:34,13:22,19:21,,odigrana,league,30,2952340,,060207db-752f-4309-a086-a0f911d27bdd
+Juniori,juniori,2,6,2026-11-12,20:00,SD Zetra teren 1,KK BBY 3x3,KK Koš,57,94,10:20,16:20,9:26,22:28,,odigrana,league,30,2952352,,07ff4801-6053-4034-9084-9d5cade25f94
+Juniori,juniori,3,9,2026-11-14,09:00,SD Skenderija D1,KK Realway,KK Point,93,44,28:11,27:15,22:9,16:9,,odigrana,league,,2955057,,3a6bff17-48fb-4664-b20b-b3cf588759d3
+Juniori,juniori,3,12,2026-11-14,12:30,SD Skenderija D1,KK GEN,KK Ilidža IUS,45,73,15:25,4:19,12:15,14:14,,odigrana,league,30,2955058,,45ddf9b6-1ee2-4241-a9cd-bcccaaafd27f
+Juniori,juniori,3,10,2026-11-15,09:00,SD Skenderija D1,KK Koš,KK Feniks,105,38,32:6,26:12,20:12,27:8,,odigrana,league,30,2955059,,43b9e6bb-9212-4082-bef7-23144ce5d590
+Juniori,juniori,3,11,2026-12-12,14:15,SD Skenderija D1,KK Bosna - Spars,KK BBY 3x3,109,13,23:8,28:2,37:0,21:3,,odigrana,league,20,2966649,,baae45f3-396c-4f9b-a030-210d10cbe55b
+Juniori,juniori,4,14,2026-11-21,09:00,SD Skenderija D1,KK Feniks,KK Bosna - Spars,39,184,10:46,11:53,9:49,9:36,,odigrana,league,,2958992,,4a037a5b-b5c0-48c7-8a85-7da96c95f570
+Juniori,juniori,4,16,2026-11-21,10:45,SD Skenderija D1,KK Igman Richmond Park,KK Realway,109,60,32:18,25:14,22:16,30:12,,odigrana,league,,2958993,,073d17c9-9fc3-4050-b114-3d5f695f0018
+Juniori,juniori,4,15,2026-11-22,09:00,SD Skenderija D1,KK Point,KK Koš,33,120,2:33,14:23,5:22,12:42,,odigrana,league,20,2958994,,72de6551-2687-4cd1-aea6-6fac05a93db0
+Juniori,juniori,4,13,2026-11-22,10:45,SD Skenderija D1,KK BBY 3x3,KK GEN,59,68,16:10,18:20,9:16,16:22,,odigrana,league,30,2958995,,31318244-459d-4b7a-b3f3-c3e56ec0a540
+Juniori,juniori,5,20,2026-11-28,09:00,SD Skenderija D1,KK Ilidža IUS,KK BBY 3x3,89,61,25:19,12:12,26:8,26:22,,odigrana,league,20,2960829,,80202473-633b-4014-a748-e2bd032f919e
+Juniori,juniori,5,19,2026-11-28,12:30,SD Skenderija D1,KK GEN,KK Feniks,76,50,22:9,10:18,21:9,23:14,,odigrana,league,30,2960834,,c3812e2f-33ea-4d60-a9bc-976074118145
+Juniori,juniori,5,18,2026-11-29,10:45,SD Skenderija D1,KK Bosna - Spars,KK Point,161,16,41:5,37:2,38:2,45:7,,odigrana,league,,2960833,,b13ae81c-73ed-494a-84cf-1aeba0227caa
+Juniori,juniori,5,17,2026-12-17,21:45,SD Skenderija D1,KK Koš,KK Igman Richmond Park,81,98,26:22,17:31,18:19,20:26,,odigrana,league,40,2968458,,8064b149-ad3f-4720-be63-9456bdb11bba
+Juniori,juniori,6,22,2026-12-05,16:00,SD Skenderija D1,KK Point,KK GEN,40,78,12:22,8:18,8:23,12:15,,odigrana,league,,2964306,,15afeb15-8082-4883-9fd1-86f6b07780b8
+Juniori,juniori,6,21,2026-12-06,09:00,SD Skenderija D1,KK Feniks,KK Ilidža IUS,29,100,3:36,7:24,9:25,10:15,,odigrana,league,20,2964315,,a5917383-8902-4407-90b1-e9919c15bfe8
+Juniori,juniori,6,24,2026-12-06,10:45,SD Skenderija D1,KK Realway,KK Koš,37,75,9:17,14:18,5:29,9:11,,odigrana,league,20,2964310,,28f1e3c4-172e-4516-8bf3-2a73dd66bb2a
+Juniori,juniori,6,23,2026-12-06,14:15,SD Skenderija D1,KK Igman Richmond Park,KK Bosna - Spars,86,93,28:29,20:25,14:20,24:19,,odigrana,league,70,2964311,,ce6fe303-0b98-4e80-a2ea-00159979f2e0
+Juniori,juniori,7,27,2026-12-12,16:00,SD Skenderija D1,KK Ilidža IUS,KK Point,103,38,34:6,27:8,21:12,21:12,,odigrana,league,25,2966651,,04ee4ce1-4b8a-42c1-a73a-7c2f4ef5b509
+Juniori,juniori,7,28,2026-12-13,17:30,SD Skenderija D1,KK BBY 3x3,KK Feniks,72,61,16:18,19:9,16:22,21:12,,odigrana,league,,2966652,,def641c8-a45b-4c73-8fd3-557ebdfa4649
+Juniori,juniori,7,26,2026-12-16,18:30,SD Hrasnica,KK GEN,KK Igman Richmond Park,74,97,20:21,18:26,15:24,21:26,,odigrana,league,30,2968457,,6b38f6fc-820e-447f-8cf2-6498068aaf25
+Juniori,juniori,7,25,2026-12-23,20:15,SD Skenderija D1,KK Bosna - Spars,KK Realway,110,51,31:12,30:13,29:12,20:14,,odigrana,league,30,2970668,,e0de6a3c-ad47-48d4-9534-3cf156692672
+Juniori,juniori,8,31,2026-12-19,09:00,SD Skenderija D1,KK Realway,KK GEN,76,80,13:30,20:20,14:16,29:14,,odigrana,league,20,2969203,,c9936940-bf2e-492c-8540-f8a23a467e05
+Juniori,juniori,8,30,2026-12-20,12:30,SD Skenderija D1,KK Igman Richmond Park,KK Ilidža IUS,75,70,14:14,18:9,16:22,15:18,12:7,odigrana,league,50,2969205,,44ce8846-98dd-4393-9c46-72ef0f1bb9a3
+Juniori,juniori,8,29,2026-12-20,14:15,SD Skenderija D1,KK Point,KK BBY 3x3,45,51,7:19,10:11,12:13,16:8,,odigrana,league,20,2969204,,ba220004-fc1a-42fa-90e8-112f3fb56f3b
+Juniori,juniori,8,32,2026-12-24,21:30,SD Skenderija D1,KK Koš,KK Bosna - Spars,62,71,20:9,11:25,8:20,23:17,,odigrana,league,,2969209,,b2d73284-e4d5-4e28-804d-877667b8184d
+Minibasket,minibasket,1,2,2026-11-15,09:00,SD Hrasnica,KK BBY Jahorina,KK Bosna Spars,4,0,1:0,1:0,1:0,1:0,,odigrana,league,,,,971bfb0e-9939-4387-8640-e23a41e0f939
+Minibasket,minibasket,1,1,2026-11-15,10:00,SD Hrasnica,KK BBY,KK Spars Jahorina,2,3,8:6,7:8,6:4,2:7,,odigrana,league,,,,d966a253-7b30-4589-a8fa-0f84783de873
+Minibasket,minibasket,1,3,2026-11-15,11:00,SD Hrasnica,KK Koš,KK Igman,3,1,1:0,1:0,1:0,0:1,,odigrana,league,,,,7493bf59-c111-460f-94ab-1f242e582681
+Minibasket,minibasket,1,4,2026-11-15,12:00,SD Hrasnica,KK Mladost,KK MVP Richmond Park,1,3,2:15,2:6,4:13,6:0,,odigrana,league,,,,45e5aa56-ea80-415b-99a0-d7ad06f4f643
+Minibasket,minibasket,1,5,2026-11-15,13:00,SD Hrasnica,KK Ilidža,KK Feniks,4,0,14:4,14:0,12:6,8:0,,odigrana,league,,,,c372c674-b1fc-48a2-9b97-90ff259b85a1
+Minibasket,minibasket,1,6,2026-11-15,14:00,SD Hrasnica,KK Realway Bijeli,KK Realway Plavi,4,0,4:2,14:3,12:0,17:1,,odigrana,league,,,,cd7e1967-6df6-4177-8c52-7a89727ad2a6
+Minibasket,minibasket,2,7,2026-11-21,16:00,SD Srce 2,KK MVP Richmond Park,KK Koš,2,3,11:10,2:10,3:5,14:14,,odigrana,league,,,,45164fe1-b80c-4ba2-8777-add8a52b99b0
+Minibasket,minibasket,2,11,2026-11-21,16:00,SD Srce 1,KK Igman,KK Realway Bijeli,3,2,6:14,10:10,10:4,8:7,,odigrana,league,,,,4c59df67-e5f0-4eea-8215-277a0ade6489
+Minibasket,minibasket,2,8,2026-11-21,17:00,SD Srce 2,KK Ilidža,KK BBY,4,0,15:5,18:5,27:8,24:12,,odigrana,league,,,,6f2d19c4-30cb-4ba3-a1f3-59aeb833ef16
+Minibasket,minibasket,2,12,2026-11-21,17:00,SD Srce 1,KK Feniks,KK Realway Plavi,3,1,10:14,10:3,8:0,14:8,,odigrana,league,,,,345377d6-e392-4a43-9821-0e0dfdd6a41a
+Minibasket,minibasket,2,9,2026-11-21,18:00,SD Srce 2,KK Spars Jahorina,KK BBY Jahorina,0,4,6:11,8:9,6:8,9:14,,odigrana,league,,,,aef33346-accc-4d92-9a14-d438ddb08155
+Minibasket,minibasket,3,18,2026-11-29,08:30,SD Hrasnica,KK BBY,KK Feniks,3,2,16:6,15:9,9:17,7:12,,odigrana,league,,,,910097d8-c979-494a-b377-55378bccdba0
+Minibasket,minibasket,3,17,2026-11-29,09:30,SD Hrasnica,KK Realway Plavi,KK Igman,1,3,3:16,10:7,0:7,1:18,,odigrana,league,,,,3f8bc391-06ba-4901-88d0-53ae99dcb996
+Minibasket,minibasket,3,16,2026-11-29,10:30,SD Hrasnica,KK Realway Bijeli,KK MVP Richmond Park,3,2,10:3,5:5,8:9,9:4,,odigrana,league,,,,1ec7f7ae-779f-47ae-b573-08f71dcce2e1
+Minibasket,minibasket,3,15,2026-11-29,11:30,SD Hrasnica,KK Koš,KK Bosna Spars,1,3,23:14,8:16,16:17,8:9,,odigrana,league,,,,0c38c42e-19af-4c80-b0ca-cdb96bdb7435
+Minibasket,minibasket,3,14,2026-11-29,12:30,SD Hrasnica,KK Mladost,KK Spars Jahorina,1,3,2:9,1:12,9:7,2:9,,odigrana,league,,,,5ef6f7ac-8c7e-4c73-9fa9-d5aad6ddf4ab
+Minibasket,minibasket,3,13,2026-11-29,13:30,SD Hrasnica,KK BBY Jahorina,KK Ilidža,1,3,2:10,4:5,2:15,13:10,,odigrana,league,,,,01016574-e2d0-4801-9975-c26961d4c175
+Minibasket,minibasket,4,19,2026-12-12,12:30,SD Hrasnica,KK BBY,KK BBY Jahorina,1,3,4:8,6:11,7:6,7:16,,odigrana,league,,,,68b09a8f-1877-405a-8869-ab60cf5e3405
+Minibasket,minibasket,4,20,2026-12-12,13:30,SD Hrasnica,KK Feniks,KK Igman,1,3,0:10,2:21,13:14,7:6,,odigrana,league,,,,3b0b0c6a-8e64-46f8-a994-f89af2745328
+Minibasket,minibasket,4,22,2026-12-12,14:30,SD Hrasnica,KK Bosna Spars,KK Realway Bijeli,3,2,19:9,11:11,6:22,19:15,,odigrana,league,,,,1da69411-630e-44b8-8e47-427324e5b388
+Minibasket,minibasket,4,21,2026-12-12,15:30,SD Hrasnica,KK MVP Richmond Park,KK Realway Plavi,3,1,17:11,11:4,8:11,12:7,,odigrana,league,,,,9fce8b55-e476-4764-b7e4-87dac6b841af
+Minibasket,minibasket,4,23,2026-12-12,16:30,SD Hrasnica,KK Spars Jahorina,KK Koš,1,3,4:6,12:15,8:9,14:9,,odigrana,league,,,,fbda23e2-61a3-4637-93e4-89207b9ee7e4
+Minibasket,minibasket,4,24,2026-12-12,17:30,SD Hrasnica,KK Ilidža,KK Mladost,4,0,18:3,18:7,14:2,13:11,,odigrana,league,,,,da59181b-61cb-4e31-b880-14f6eaaf97ad
+Unobasket,unobasket,4,12,2026-12-20,09:00,SD Hrasnica,KK Ilidža,KK BBY Blue,3,1,,,,,,odigrana,league,,,,4732259f-7988-4714-92a1-9d2e5dd2aaa0
+Unobasket,unobasket,4,11,2026-12-20,10:00,SD Hrasnica,KK Bošnjak,KK Mladost,1,3,,,,,,odigrana,league,,,,660298dc-026b-4af6-8a0c-b17e07090045
+Unobasket,unobasket,4,10,2026-12-20,11:00,SD Hrasnica,KK Igman,KK Realway,4,0,,,,,,odigrana,league,,,,7440942e-2197-4568-8cfa-3f0f7588f15c
+Pionirke,pionirke,1,1,2026-12-20,10:30,SD Skenderija D2,ŽKK Play Off,ŽKK Mladost Ilijaš,54,56,11:15,19:13,12:14,12:14,,odigrana,league,,2969646,,7a0b5a3d-0221-4431-9a5f-794bfba31494
+Pionirke,pionirke,1,2,2026-12-20,12:00,SD Skenderija D2,ŽKK Ilidža,ŽKK Realway,32,79,5:28,10:18,2:21,15:12,,odigrana,league,,2969647,,05853db8-14a6-42ad-bdcd-816a65e6de48
+Kadetkinje,kadetkinje,1,2,2026-12-19,11:15,SD Skenderija D2,ŽKK Mladost Ilijaš,ŽKK Realway,50,96,7:24,15:23,15:26,13:23,,odigrana,league,,2969639,true,14cb900c-9095-4c4f-9868-171da15a94bd
+Minibasket — djevojčice,minibasket,1,1,2026-12-19,09:00,SD Skenderija D2,ŽKK BBY,ŽKK Ilidža,2,3,1:22,13:8,6:23,12:12,,odigrana,league,,,,f737c9fe-753e-4107-877c-3337b6cd0b02
+ŽOL — Kadetkinje,kadetkinje,,3,2026-11-28,13:00,SD Burch,ŽKK Bosna,ŽKK Čelik,55,63,,,,,,odigrana,league,,,,b43631e6-e055-483d-9b72-fdc992d6637e
+ŽOL — Kadetkinje,kadetkinje,,5,2026-12-19,09:30,KSC Hadžići,ŽKK Faze,ŽKK Bosna,87,43,,,,,,odigrana,league,,,,ca4a11f0-395f-4b86-b964-5dcfd1eb611d
+Liga srednjih škola,srednje škole,,6,2026-11-07,10:00,R Sport Centar,Škole – grupa A,Škole – grupa B,15,25,,,,,,odigrana,league,,,,a74b9025-ba23-4723-8027-ef0df0825d23
