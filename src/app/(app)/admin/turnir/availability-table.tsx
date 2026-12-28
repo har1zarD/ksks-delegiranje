@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Search, X } from "lucide-react";
+import { FileText, Search, X } from "lucide-react";
+import { PdfDownload } from "@/components/pdf-download";
 import { buttonClass, CARD, cx, inputClass } from "@/components/ui";
 import { WEEKDAYS } from "@/lib/format";
 import type { DayAvailability, TournamentOfficial } from "@/lib/data/tournaments";
@@ -126,9 +127,7 @@ export function AvailabilityTable({
           <a href={pdf} target="_blank" rel="noopener" className={buttonClass("secondary")}>
             <FileText className="size-4" aria-hidden="true" /> PDF pregled
           </a>
-          <a href={download} download className={buttonClass()}>
-            <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
-          </a>
+          <PdfDownload href={download} />
         </div>
       </div>
 

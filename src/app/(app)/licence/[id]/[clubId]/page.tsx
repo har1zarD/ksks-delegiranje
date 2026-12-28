@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, Download, FileText, ShieldUser, Users } from "lucide-react";
+import { ChevronLeft, FileText, ShieldUser, Users } from "lucide-react";
 import { Bone, ButtonSkeleton, SectionTitleSkeleton, Text } from "@/components/skeleton";
+import { PdfDownload } from "@/components/pdf-download";
 import { buttonClass, Empty, SectionTitle } from "@/components/ui";
 import { getYouthClubLicenses } from "@/lib/data/licenses";
 import { FolderClubLogo } from "@/app/(app)/admin/licence/_components/folder";
@@ -49,9 +50,7 @@ async function Licenses({ params }: { params: Params }) {
               <a href={pdf} target="_blank" rel="noopener" className={buttonClass("secondary")}>
                 <FileText className="size-4" aria-hidden="true" /> PDF pregled
               </a>
-              <a href={`${pdf}?preuzmi`} download className={buttonClass()}>
-                <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
-              </a>
+              <PdfDownload href={`${pdf}?preuzmi`} />
             </div>
           )}
         </header>

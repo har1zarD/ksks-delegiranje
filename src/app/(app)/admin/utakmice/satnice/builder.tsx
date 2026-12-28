@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Coffee, Download, ExternalLink, FileText } from "lucide-react";
+import { Coffee, ExternalLink, FileText } from "lucide-react";
 import type { RoundSchedules, ScheduleMatch } from "@/lib/data/admin";
 import { matchesLabel } from "@/lib/finance";
 import { formatTime, formatWeekday, isoToSarajevo, MATCH_STATUS_LABEL, MONTHS_SHORT } from "@/lib/format";
+import { PdfDownload } from "@/components/pdf-download";
 import { buttonClass, CARD, cx, Field, Status, Textarea } from "@/components/ui";
 
 const SIGNATURE = "Takmičarska komisija";
@@ -220,9 +221,7 @@ export function ScheduleBuilder({ competitions, matches, suggested }: RoundSched
           <a href={pdf ?? undefined} target="_blank" rel="noopener" aria-disabled={!pdf} className={buttonClass("secondary", cx(!pdf && "pointer-events-none opacity-40"))}>
             <ExternalLink className="size-4" aria-hidden="true" /> Otvori
           </a>
-          <a href={pdf ? `${pdf}&preuzmi` : undefined} download aria-disabled={!pdf} className={buttonClass("primary", cx(!pdf && "pointer-events-none opacity-40"))}>
-            <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
-          </a>
+          <PdfDownload href={pdf && `${pdf}&preuzmi`} />
         </div>
       </aside>
     </div>

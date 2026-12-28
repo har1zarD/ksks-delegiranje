@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CodeXml, Download, ExternalLink, FileCode } from "lucide-react";
+import { CodeXml, ExternalLink, FileCode } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { CopyBlock } from "@/app/(app)/postavke/token-form";
 import { Skeleton, Text } from "@/components/skeleton";
+import { PdfDownload } from "@/components/pdf-download";
 import { buttonClass, cx, PageHeader, Panel, SectionTitle, Segment, Segments } from "@/components/ui";
 import {
   SITE_URL,
@@ -58,9 +59,7 @@ async function DownloadButtons({ searchParams }: { searchParams: SearchParams })
       <a href={`/admin/widgeti/html?${q}&preuzmi`} className={buttonClass("secondary", "h-10 text-[14px]")} title="Jedan fajl: živi widgeti za sve opcije i kod za kopiranje">
         <FileCode className="size-4" /> Preuzmi HTML
       </a>
-      <a href={`/admin/widgeti/pdf?${q}&preuzmi`} className={buttonClass("primary", "h-10 text-[14px]")} title="Uputstvo sa slikama svih dizajna i gotovim kodom">
-        <Download className="size-4" /> Preuzmi PDF
-      </a>
+      <PdfDownload href={`/admin/widgeti/pdf?${q}&preuzmi`} className="h-10 text-[14px]" title="Uputstvo sa slikama svih dizajna i gotovim kodom" />
     </>
   );
 }

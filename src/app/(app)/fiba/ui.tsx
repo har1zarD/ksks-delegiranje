@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, FileText, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, UserRound } from "lucide-react";
 import { PageLink, PageStep } from "@/components/filter-nav";
 import { ClubLogo } from "@/components/team-name";
+import { PdfDownload } from "@/components/pdf-download";
 import { buttonClass, cx } from "@/components/ui";
 import { slug } from "@/lib/format";
 
@@ -30,9 +31,7 @@ export function PdfLinks({ href, title, className }: { href: string; title: stri
       <a href={href} target="_blank" rel="noopener" title={title} className={buttonClass("secondary")}>
         <FileText className="size-4" aria-hidden="true" /> PDF pregled
       </a>
-      <a href={`${href}${href.includes("?") ? "&" : "?"}preuzmi`} download title={title} className={buttonClass()}>
-        <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
-      </a>
+      <PdfDownload href={`${href}${href.includes("?") ? "&" : "?"}preuzmi`} title={title} />
     </div>
   );
 }
