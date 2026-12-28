@@ -95,11 +95,11 @@ async function competitionRows() {
 }
 
 /**
- * Prave grupe omladinske lige iz naše baze (takmičenja tekuće sezone te kategorije, s ekipama): FIBA feed zna samo
+ * Prave grupe omladinske lige iz naše baze (takmičenja te kategorije u sezoni, s ekipama): FIBA feed zna samo
  * trenutni krug, pa se tabela po samim FIBA utakmicama pogrešno dijeli na male grupe dok sve ekipe grupe ne odigraju
- * jedna s drugom. Prazno za seniorske kategorije (plbih, a1…) — te nemamo kao takmičenja u svojoj bazi.
+ * jedna s drugom. Prazno za seniorske kategorije (plbih, a1…) i ranije sezone — te nemamo kao takmičenja u svojoj bazi.
  */
-async function youthGroupRows(category: string) {
+async function youthGroupRows(category: string, season: string) {
   "use cache: remote";
   cacheLife(LIFE.reference);
   cacheTag(TAG.competitions, TAG.teams);
@@ -107,9 +107,9 @@ async function youthGroupRows(category: string) {
   const competitions = rows(
     await db
       .from("competitions")
-      .select("id, name, short_name, sort, season:seasons!competitions_season_id_fkey!inner ( is_current )")
+      .select("id, name, short_name, sort, season:seasons!competitions_season_id_fkey!inner ( name )")
       .eq("category", category)
-      .eq("season.is_current", true)
+      .eq("season.name", season)
       .order("sort")
       .order("name"),
   );
@@ -126,9 +126,9 @@ async function youthGroupRows(category: string) {
 }
 
 /** Prave grupe omladinske lige jedne kategorije (vidi `youthGroupRows`); svaki prijavljeni korisnik */
-export async function getYouthGroups(category: string) {
+export async function getYouthGroups(category: string, season: string) {
   await getCurrentUser();
-  return youthGroupRows(category);
+  return youthGroupRows(category, season);
 }
 
 /** Svježi feed svih aktivnih takmičenja (FIBA vraća samo zadnji/trenutni krug); seniorske lige nose kategoriju takmičenja */

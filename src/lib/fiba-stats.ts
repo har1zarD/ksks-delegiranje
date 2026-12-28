@@ -123,7 +123,7 @@ export type FibaStandingRow = StandingRow & {
 /** Naziv ekipe bez tipa kluba (KK/OKK…) i FIBA oznake uzrasta (U14, WU16…), za poređenje naše i FIBA ekipe */
 function youthTeamKey(name: string) {
   return fibaKey(name)
-    .replace(/^(kk|okk|ukk|kzk|zkk|kos)\s+/, "")
+    .replace(/^(kk|okk|ukk|kzk|zkk)\s+/, "")
     .replace(/\s+w?u\d{1,2}$/, "")
     .replace(/\s*-\s*/g, " ") // "KK Bosna - Spars" = "BOSNA SPARS U18"
     .trim();

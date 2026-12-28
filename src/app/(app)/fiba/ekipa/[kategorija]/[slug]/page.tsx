@@ -2,16 +2,16 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { getFibaGames, getFibaTeamGames, getFibaTeamPlayers } from "@/lib/data/fiba";
-import { feedState, fibaCategoryLabel, properName } from "@/lib/fiba";
-import { avg, avgMinutes, fibaStandings, fmt1, pctText, seasonOf, seasonsOf } from "@/lib/fiba-stats";
-import { slug } from "@/lib/format";
+import { getTeamReport } from "@/lib/data/fiba-reports";
+import { fibaCategoryLabel } from "@/lib/fiba";
+import { gameState } from "@/lib/fiba-report";
+import { avg, avgMinutes, fmt1, pctText } from "@/lib/fiba-stats";
 import { MatchLine } from "@/components/match-line";
 import { Bone, Skeleton, Text, times } from "@/components/skeleton";
 import { ClubLogo } from "@/components/team-name";
 import { CARD, cx, Rows, SectionTitle, Status } from "@/components/ui";
 import { FibaStandings } from "../../../standings";
-import { BigStat, FormDots, PlayerLink, PlayerPhoto, STICKY, TABLE_WRAP, TD, TH } from "../../../ui";
+import { BigStat, FormDots, PdfLinks, PlayerLink, PlayerPhoto, STICKY, TABLE_WRAP, TD, teamPdfHref, TH } from "../../../ui";
 
 export const metadata = { title: "Ekipa — FIBA — KSKS" };
 
@@ -28,59 +28,15 @@ export default function FibaTeamPage({ params, searchParams }: { params: Params;
 
 async function Team({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ kategorija: category, slug: teamSlug }, sp] = await Promise.all([params, searchParams]);
-  const [all, teamGames] = await Promise.all([getFibaGames(), getFibaTeamGames()]);
-  const inCategory = all.filter((g) => g.category === category);
-  const name = inCategory.flatMap((g) => [g.home_name, g.away_name]).find((n) => slug(n) === teamSlug);
-  if (!name) notFound();
-  // Sezona: izabrana ili najnovija u kojoj je ekipa igrala
-  const seasons = seasonsOf(inCategory.filter((g) => g.home_name === name || g.away_name === name));
-  const season = seasons.find((s) => s === sp.sezona) ?? seasons[0] ?? null;
-  const games = inCategory.filter((g) => seasonOf(g.starts_at) === season);
-
-  const state = (g: (typeof games)[number]) => feedState(g.status, g.live, g.starts_at);
-  const own = games
-    .filter((g) => g.home_name === name || g.away_name === name)
-    .sort((a, b) => Date.parse(b.starts_at ?? "") - Date.parse(a.starts_at ?? ""));
-  const logo = own.map((g) => (g.home_name === name ? g.home_logo : g.away_logo)).find(Boolean) ?? null;
-
-  const groups = fibaStandings(games.map((g) => ({ ...g, finished: state(g) === "finished" })));
-  const group = groups.find((rows) => rows.some((r) => r.teamId === name));
-  const row = group?.find((r) => r.teamId === name);
-  const logos: Record<string, string | null> = {};
-  for (const g of games) {
-    logos[g.home_name] ??= g.home_logo;
-    logos[g.away_name] ??= g.away_logo;
-  }
-
-  // Statistika ekipe iz box scorea
-  const mine = own.flatMap((g) => (teamGames.get(g.id) ?? []).filter((t) => t.team_name === name));
-  const theirs = own.flatMap((g) => (teamGames.get(g.id) ?? []).filter((t) => t.team_name !== name));
-  const sum = (list: typeof mine, k: "pts" | "fgm" | "fga" | "tpm" | "tpa" | "ftm" | "fta" | "reb" | "ast" | "tov" | "stl" | "blk") => list.reduce((s, t) => s + t[k], 0);
-  const n = mine.length;
-
-  // Igrači: zbir po igraču
-  const lines = (await getFibaTeamPlayers(category, name)).filter((l) => seasonOf(l.game.starts_at) === season);
-  const roster = new Map<string, { id: string; name: string; photo: string | null; number: string | null; games: number; starts: number; seconds: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; eff: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; last: string }>();
-  for (const l of lines) {
-    if (l.seconds === 0) continue;
-    const r = roster.get(l.player_id) ?? { id: l.player_id, name: properName([l.first_name, l.family_name].filter(Boolean).join(" ")), photo: l.photo, number: l.number, games: 0, starts: 0, seconds: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, eff: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, last: "" };
-    r.games++;
-    r.starts += l.starter ? 1 : 0;
-    for (const k of ["seconds", "pts", "reb", "ast", "stl", "blk", "tov", "eff", "fgm", "fga", "tpm", "tpa", "ftm", "fta"] as const) r[k] += l[k];
-    // Broj dresa sa zadnje utakmice
-    if ((l.game.starts_at ?? "") > r.last) {
-      r.last = l.game.starts_at ?? "";
-      r.number = l.number;
-    }
-    roster.set(l.player_id, r);
-  }
-  const players = [...roster.values()].sort((a, b) => avg(b.pts, b.games) - avg(a.pts, a.games));
+  const report = await getTeamReport(category, teamSlug, sp.sezona);
+  if (!report) notFound();
+  const { name, seasons, season, latestSeason, logo, own, teamGames, group, row, logos, statGames: n, mine, theirs, players } = report;
   const photos = players.some((p) => p.photo);
 
   return (
     <div className="flex flex-col gap-10">
       <div>
-        <Link href={`/fiba?prikaz=tabela&kategorija=${category}${season && season !== seasonsOf(inCategory)[0] ? `&sezona=${encodeURIComponent(season)}` : ""}`} className="mb-6 inline-flex items-center gap-1 text-[14px] font-semibold text-fg-muted hover:text-fg">
+        <Link href={`/fiba?prikaz=tabela&kategorija=${category}${season && season !== latestSeason ? `&sezona=${encodeURIComponent(season)}` : ""}`} className="mb-6 inline-flex items-center gap-1 text-[14px] font-semibold text-fg-muted hover:text-fg">
           <ChevronLeft className="size-4" aria-hidden="true" /> Tabela, {fibaCategoryLabel(category)}
         </Link>
         <header className="flex flex-wrap items-center gap-4 border-b border-line pb-6 sm:gap-5">
@@ -96,6 +52,7 @@ async function Team({ params, searchParams }: { params: Params; searchParams: Se
               {row && row.form.length > 0 && <FormDots form={row.form} />}
             </p>
           </div>
+          <PdfLinks href={teamPdfHref(category, name, season)} title={`Statistika ekipe ${name}`} />
         </header>
         {seasons.length > 1 && (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -112,14 +69,14 @@ async function Team({ params, searchParams }: { params: Params; searchParams: Se
         <section>
           <SectionTitle>Prosjek po utakmici</SectionTitle>
           <dl className={cx(CARD, "grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4 lg:grid-cols-8 [&>div]:bg-panel")}>
-            <BigStat label="Poeni" value={fmt1(avg(sum(mine, "pts"), n))} />
-            <BigStat label="Primljeni" value={fmt1(avg(sum(theirs, "pts"), n))} />
-            <BigStat label="Šut iz igre" value={`${pctText(sum(mine, "fgm"), sum(mine, "fga"))}%`} sub={`protivnik ${pctText(sum(theirs, "fgm"), sum(theirs, "fga"))}%`} />
-            <BigStat label="Trice" value={`${pctText(sum(mine, "tpm"), sum(mine, "tpa"))}%`} sub={`${fmt1(avg(sum(mine, "tpm"), n))} po utakmici`} />
-            <BigStat label="Slobodna" value={`${pctText(sum(mine, "ftm"), sum(mine, "fta"))}%`} />
-            <BigStat label="Skokovi" value={fmt1(avg(sum(mine, "reb"), n))} sub={`protivnik ${fmt1(avg(sum(theirs, "reb"), n))}`} />
-            <BigStat label="Asistencije" value={fmt1(avg(sum(mine, "ast"), n))} />
-            <BigStat label="Izgubljene" value={fmt1(avg(sum(mine, "tov"), n))} sub={`ukradene ${fmt1(avg(sum(mine, "stl"), n))}`} />
+            <BigStat label="Poeni" value={fmt1(avg(mine.pts, n))} />
+            <BigStat label="Primljeni" value={fmt1(avg(theirs.pts, n))} />
+            <BigStat label="Šut iz igre" value={`${pctText(mine.fgm, mine.fga)}%`} sub={`protivnik ${pctText(theirs.fgm, theirs.fga)}%`} />
+            <BigStat label="Trice" value={`${pctText(mine.tpm, mine.tpa)}%`} sub={`${fmt1(avg(mine.tpm, n))} po utakmici`} />
+            <BigStat label="Slobodna" value={`${pctText(mine.ftm, mine.fta)}%`} />
+            <BigStat label="Skokovi" value={fmt1(avg(mine.reb, n))} sub={`protivnik ${fmt1(avg(theirs.reb, n))}`} />
+            <BigStat label="Asistencije" value={fmt1(avg(mine.ast, n))} />
+            <BigStat label="Izgubljene" value={fmt1(avg(mine.tov, n))} sub={`ukradene ${fmt1(avg(mine.stl, n))}`} />
           </dl>
         </section>
       )}
@@ -184,14 +141,14 @@ async function Team({ params, searchParams }: { params: Params; searchParams: Se
           {own.map((g) => {
             const [home, away] = teamGames.get(g.id) ?? [];
             const periods = home && away ? home.periods.map((h, i) => ({ period: i + 1, home_points: h, away_points: away.periods[i] ?? 0 })) : undefined;
-            const live = state(g) === "live";
+            const live = gameState(g) === "live";
             return (
               <li key={g.id}>
                 <Link href={`/fiba/${g.id}`} className="-mx-4 flex px-4 py-3.5 transition-colors hover:bg-panel-2 sm:-mx-6 sm:px-6">
                   <MatchLine
                     match={{ starts_at: g.starts_at ?? "", round: null, home_score: g.home_score, away_score: g.away_score, competition: null, home: { name: g.home_name, club: { logo_url: g.home_logo } }, away: { name: g.away_name, club: { logo_url: g.away_logo } }, hall: null }}
                     hideDate={!g.starts_at}
-                    showScore={state(g) !== "scheduled"}
+                    showScore={gameState(g) !== "scheduled"}
                     periods={periods}
                     badge={live ? <Status tone="crest" pulse>Uživo</Status> : undefined}
                   />

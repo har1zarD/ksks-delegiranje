@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FileText, UserRound } from "lucide-react";
 import { PageLink, PageStep } from "@/components/filter-nav";
 import { ClubLogo } from "@/components/team-name";
-import { cx } from "@/components/ui";
+import { buttonClass, cx } from "@/components/ui";
 import { slug } from "@/lib/format";
 
 // Zajednički dijelovi FIBA stranica: tabele statistike (kao EuroLeague / ABA liga), linkovi igrača i ekipa, forma, stranice.
@@ -18,6 +18,24 @@ export const playerHref = (id: string) => `/fiba/igrac/${id}`;
 /** Stranica ekipe u kategoriji (sezona: bez nje najnovija) */
 export const teamHref = (category: string, name: string, season?: string | null) =>
   `/fiba/ekipa/${category}/${slug(name)}${season ? `?sezona=${encodeURIComponent(season)}` : ""}`;
+
+/** PDF ekipe u kategoriji i sezoni */
+export const teamPdfHref = (category: string, name: string, season?: string | null) =>
+  `/fiba/ekipa/${category}/${slug(name)}/pdf${season ? `?sezona=${encodeURIComponent(season)}` : ""}`;
+
+/** Pregled PDF-a u novoj kartici i preuzimanje */
+export function PdfLinks({ href, title, className }: { href: string; title: string; className?: string }) {
+  return (
+    <div className={cx("flex flex-wrap gap-2", className)}>
+      <a href={href} target="_blank" rel="noopener" title={title} className={buttonClass("secondary")}>
+        <FileText className="size-4" aria-hidden="true" /> PDF pregled
+      </a>
+      <a href={`${href}${href.includes("?") ? "&" : "?"}preuzmi`} download title={title} className={buttonClass()}>
+        <Download className="size-4" aria-hidden="true" /> Preuzmi PDF
+      </a>
+    </div>
+  );
+}
 
 /** Igrač kao link na njegovu stranicu (bez ID-a samo ime) */
 export function PlayerLink({ id, name, className }: { id: string | null; name: string; className?: string }) {

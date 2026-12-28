@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BarChart3, ChevronRight, CircleSlash, Hash, Radio, Shield, Trophy, X } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { getFibaCompetitions, getFibaGames, getFibaSeason, getFibaTeamGames, getYouthGroups, type FibaGameRow } from "@/lib/data/fiba";
-import { FIBA_CATEGORIES, feedState, fibaCategoryLabel } from "@/lib/fiba";
-import { avg, fibaStandings, fmt1, matchFibaTeamNames, seasonOf, seasonsOf, type FibaStandingRow } from "@/lib/fiba-stats";
+import { getFibaCompetitions, getFibaGames, getFibaSeason, getFibaTeamGames, type FibaGameRow } from "@/lib/data/fiba";
+import { getCategoryStandings } from "@/lib/data/fiba-reports";
+import { FIBA_CATEGORIES, fibaCategoryLabel } from "@/lib/fiba";
+import { gamesOverview, gameState, isStale, logosOf, seasonPlayer, splitGames, teamAverages } from "@/lib/fiba-report";
+import { avg, fmt1, seasonOf, seasonsOf, type FibaStandingRow } from "@/lib/fiba-stats";
 import { dayKey, formatDayHeading, matchNo, slug } from "@/lib/format";
 import { LEAGUE_FIBA_CATEGORIES, leagueRound } from "@/lib/league-fiba";
 import { pageParam, pageRange, paginateDays } from "@/lib/paginate";
@@ -15,9 +17,9 @@ import { FilterContent, FilterLink, FilterNavProvider, FilterSegment, FilterSegm
 import { CARD, cx, Empty, PageHeader, Rows, SectionTitle, Status } from "@/components/ui";
 import { AddFibaGame } from "./add-game";
 import { FibaStandings } from "./standings";
-import { Leaders, PlayersTable, seasonPlayer, teamAverages, TeamStatsTable } from "./stats-view";
+import { Leaders, PlayersTable, TeamStatsTable } from "./stats-view";
 import { SyncFibaButton } from "./sync-button";
-import { BigStat, FormDots, Pager, teamHref } from "./ui";
+import { BigStat, FormDots, Pager, PdfLinks, teamHref, teamPdfHref } from "./ui";
 
 export const metadata = { title: "FIBA uživo — KSKS" };
 
@@ -62,11 +64,7 @@ function fibaSummary(g: FibaGameRow, withCategory: boolean): MatchSummary {
 type Games = Awaited<ReturnType<typeof getFibaGames>>;
 type Href = (p: Record<string, string | number | null | undefined>) => string;
 
-const DAY = 24 * 60 * 60 * 1000;
 const time = (g: FibaGameRow) => (g.starts_at ? Date.parse(g.starts_at) : 0);
-const stateOf = (g: FibaGameRow) => feedState(g.status, g.live, g.starts_at);
-/** Zakazana, a prošao je dan od termina bez rezultata: nije odigrana ili nije vođena na FIBA LiveStats */
-const isStale = (g: FibaGameRow) => stateOf(g) === "scheduled" && g.starts_at != null && Date.now() - Date.parse(g.starts_at) > DAY;
 const plays = (g: FibaGameRow, team: string) => g.home_name === team || g.away_name === team;
 
 async function Fiba({ searchParams }: { searchParams: SearchParams }) {
@@ -183,6 +181,13 @@ async function Fiba({ searchParams }: { searchParams: SearchParams }) {
                   <X className="size-3.5" aria-hidden="true" /> Poništi filtere
                 </FilterLink>
               )}
+              {season && (
+                <PdfLinks
+                  className="sm:ml-auto"
+                  href={team ? teamPdfHref(selected, team, season) : `/fiba/pdf?${new URLSearchParams({ kategorija: selected, sezona: season })}`}
+                  title={team ? `Statistika ekipe ${team}` : `Statistika: ${fibaCategoryLabel(selected)}`}
+                />
+              )}
             </div>
           )}
         </div>
@@ -222,44 +227,6 @@ function byDay<T extends FibaGameRow>(games: T[]) {
   return [...days];
 }
 
-/** Logo po nazivu ekipe iz utakmica kategorije */
-function logosOf(games: Games) {
-  const logos: Record<string, string | null> = {};
-  for (const g of games) {
-    logos[g.home_name] ??= g.home_logo;
-    logos[g.away_name] ??= g.away_logo;
-  }
-  return logos;
-}
-
-/**
- * Tabela kategorije po grupama. Omladinska liga: prave grupe iz naše baze (FIBA feed zna samo trenutni krug, pa se
- * inače pogrešno dijeli na male lažne grupe). Naziv i redoslijed grupe iz naše baze (po najviše zajedničkih ekipa s
- * FIBA grupom); seniorske kategorije nemaju naše grupe pa ostaju po broju ekipa (jedina tabela).
- */
-async function categoryStandings(category: string, games: Games) {
-  const ourGroups = await getYouthGroups(category);
-  const hintTeams = matchFibaTeamNames(ourGroups.map((g) => g.teams.map((t) => t.name)), games.flatMap((g) => [g.home_name, g.away_name]));
-  const groups = fibaStandings(games.map((g) => ({ ...g, finished: stateOf(g) === "finished" })), hintTeams);
-  // Logo ekipe koja još nema FIBA utakmicu (nije u logosOf) dolazi direktno iz kluba u našoj bazi
-  const ourLogos = Object.fromEntries(ourGroups.flatMap((g) => g.teams.map((t) => [t.name, t.logo])));
-  const logos = { ...ourLogos, ...logosOf(games) };
-  const indexOf = (teamNames: string[]) => {
-    let best = -1;
-    let bestCount = 0;
-    hintTeams.forEach((hint, gi) => {
-      const count = hint.filter((n) => teamNames.includes(n)).length;
-      if (count > bestCount) { bestCount = count; best = gi; }
-    });
-    return best;
-  };
-  const ordered = groups
-    .map((rows) => ({ rows, index: indexOf(rows.map((r) => r.name)) }))
-    .sort((a, b) => (a.index === -1 ? Infinity : a.index) - (b.index === -1 ? Infinity : b.index))
-    .map(({ rows, index }, i) => ({ rows, label: groups.length > 1 ? (ourGroups[index]?.label ?? `Grupa ${i + 1}`) : null }));
-  return { groups: ordered, logos };
-}
-
 async function GamesView({ all, selected, season, team, round, roundOf, sp, href }: {
   all: Games;
   selected: string | null;
@@ -274,13 +241,12 @@ async function GamesView({ all, selected, season, team, round, roundOf, sp, href
     getCurrentUser(),
     getFibaCompetitions(),
     getFibaTeamGames(),
-    selected ? categoryStandings(selected, all) : null,
+    selected ? getCategoryStandings(selected, season, all) : null,
   ]);
   const games = all.filter((g) => (!team || plays(g, team)) && (round == null || roundOf(g) === round));
-  const live = games.filter((g) => stateOf(g) === "live");
-  const scheduled = games.filter((g) => stateOf(g) === "scheduled" && !isStale(g)).sort((a, b) => time(a) - time(b));
+  const live = games.filter((g) => gameState(g) === "live");
+  const { finished, scheduled } = splitGames(games);
   const stale = games.filter(isStale).sort((a, b) => time(b) - time(a));
-  const finished = games.filter((g) => stateOf(g) === "finished").sort((a, b) => time(b) - time(a));
 
   // Sve kategorije zajedno idu po stranicama; jedna kategorija (sezona) se prikazuje cijela
   const pages = selected ? [byDay(finished)] : paginateDays(byDay(finished));
@@ -336,7 +302,7 @@ async function GamesView({ all, selected, season, team, round, roundOf, sp, href
           remaining={scheduled.length}
         />
       ) : (
-        selected && !round && <Overview finished={all.filter((g) => stateOf(g) === "finished")} scheduled={all.filter((g) => stateOf(g) === "scheduled" && !isStale(g)).length} />
+        selected && !round && <Overview games={all} />
       )}
       {games.length === 0 && (
         <Empty icon={<Radio />}>
@@ -384,16 +350,15 @@ async function GamesView({ all, selected, season, team, round, roundOf, sp, href
 }
 
 /** Pregled kategorije: odigrano, raspored, koševi po utakmici i najveća pobjeda */
-function Overview({ finished, scheduled }: { finished: Games; scheduled: number }) {
+function Overview({ games }: { games: Games }) {
+  const { finished, scheduled } = splitGames(games);
   if (finished.length === 0) return null;
-  const scored = finished.filter((g) => g.home_score != null && g.away_score != null);
-  const points = scored.reduce((s, g) => s + g.home_score! + g.away_score!, 0);
-  const biggest = scored.reduce<Games[number] | null>((best, g) => (!best || Math.abs(g.home_score! - g.away_score!) > Math.abs(best.home_score! - best.away_score!) ? g : best), null);
+  const { scored, average, biggest } = gamesOverview(finished);
   return (
     <dl className={cx(CARD, "grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4 [&>div]:bg-panel")}>
       <BigStat label="Odigrano" value={finished.length} />
-      <BigStat label="U rasporedu" value={scheduled} />
-      <BigStat label="Koševa po utakmici" value={scored.length ? fmt1(avg(points, scored.length)) : "—"} />
+      <BigStat label="U rasporedu" value={scheduled.length} />
+      <BigStat label="Koševa po utakmici" value={scored ? fmt1(average) : "—"} />
       <BigStat
         label="Najveća razlika"
         value={biggest ? `+${Math.abs(biggest.home_score! - biggest.away_score!)}` : "—"}
@@ -445,7 +410,7 @@ function TeamHeader({ name, logo, category, season, row, place, remaining }: {
 }
 
 async function Table({ games, category, season, team }: { games: Games; category: string; season: string; team: string | null }) {
-  const { groups, logos } = await categoryStandings(category, games);
+  const { groups, logos } = await getCategoryStandings(category, season, games);
   if (groups.length === 0) return <Empty icon={<Trophy />}>Još nema odigranih utakmica u ovoj kategoriji.</Empty>;
   return (
     <div className="flex flex-col gap-8">

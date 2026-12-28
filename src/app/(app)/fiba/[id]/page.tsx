@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, ExternalLink, Radio } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getFibaAliases, getFibaGame, getFibaGames, getLinkCandidates } from "@/lib/data/fiba";
-import { feedState, fibaCategoryLabel, fibaGameUrl, properName, type FibaExtra, type FibaGame, type FibaLine, type FibaPlayer, type FibaTeam } from "@/lib/fiba";
+import { feedState, fibaCategoryLabel, fibaGameUrl, properName, type FibaGame, type FibaPlayer, type FibaTeam } from "@/lib/fiba";
+import { BOX_COLS, compareRows, GAME_LEADERS } from "@/lib/fiba-report";
 import { fibaPlayerId, plusMinusText } from "@/lib/fiba-stats";
 import { formatDayHeading, formatDayMonth, formatTime, isoToSarajevo, matchNo, periodShort } from "@/lib/format";
 import { BoxScore } from "@/components/match-line";
@@ -12,7 +13,7 @@ import { Bone, SectionTitleSkeleton, Skeleton, Text } from "@/components/skeleto
 import { cx, Empty, SectionTitle, Status } from "@/components/ui";
 import { LinkMatch } from "../link-match";
 import { Tabs } from "../tabs";
-import { PlayerLink, PlayerPhoto, ResultMark, STICKY, TABLE_WRAP, TD, TH, TeamLink } from "../ui";
+import { PdfLinks, PlayerLink, PlayerPhoto, ResultMark, STICKY, TABLE_WRAP, TD, TH, TeamLink } from "../ui";
 import { GameFlow } from "./game-flow";
 import { PlayByPlay } from "./play-by-play";
 
@@ -93,6 +94,10 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
+      {game && game.home.players.length + game.away.players.length > 0 && (
+        <PdfLinks className="-mt-5" href={`/fiba/${matchId}/pdf`} title={`Statistika utakmice ${summary.home.name} – ${summary.away.name}`} />
+      )}
+
       {user.role === "admin" && !match && <LinkMatch fibaGameId={matchId} candidates={candidates} />}
 
       {!game ? (
@@ -135,28 +140,6 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-const pct = (m: number, a: number) => (a === 0 ? "" : `${Math.round((m / a) * 100)}%`);
-
-type Column = { key: string; label: string; title: string; value: (l: FibaLine & { fd?: number }) => React.ReactNode; pct?: (l: FibaLine) => string };
-
-const COLUMNS: Column[] = [
-  { key: "pts", label: "PTS", title: "Poeni", value: (l) => l.pts },
-  { key: "fg2", label: "Š2", title: "Dvojke", value: (l) => `${l.fgm - l.tpm}/${l.fga - l.tpa}`, pct: (l) => pct(l.fgm - l.tpm, l.fga - l.tpa) },
-  { key: "tp", label: "3P", title: "Trice", value: (l) => `${l.tpm}/${l.tpa}`, pct: (l) => pct(l.tpm, l.tpa) },
-  { key: "fg", label: "Š2+3", title: "Šut iz igre", value: (l) => `${l.fgm}/${l.fga}`, pct: (l) => pct(l.fgm, l.fga) },
-  { key: "ft", label: "SB", title: "Slobodna bacanja", value: (l) => `${l.ftm}/${l.fta}`, pct: (l) => pct(l.ftm, l.fta) },
-  { key: "oreb", label: "SKN", title: "Skokovi u napadu", value: (l) => l.oreb },
-  { key: "dreb", label: "SKO", title: "Skokovi u odbrani", value: (l) => l.dreb },
-  { key: "reb", label: "SK", title: "Skokovi ukupno", value: (l) => l.reb },
-  { key: "ast", label: "AS", title: "Asistencije", value: (l) => l.ast },
-  { key: "stl", label: "UL", title: "Ukradene lopte", value: (l) => l.stl },
-  { key: "tov", label: "IL", title: "Izgubljene lopte", value: (l) => l.tov },
-  { key: "blk", label: "BL", title: "Blokade", value: (l) => l.blk },
-  { key: "pf", label: "LG", title: "Lične greške", value: (l) => l.pf },
-  { key: "fd", label: "IG", title: "Iznuđene greške", value: (l) => l.fd ?? "" },
-  { key: "eff", label: "IND", title: "Indeks korisnosti", value: (l) => l.eff },
-];
-
 /** Statistika igrača jedne ekipe (box score); ime igrača vodi na njegovu stranicu */
 function TeamStats({ team, category, playerId }: { team: FibaTeam; category: string | null; playerId: (p: FibaPlayer) => string }) {
   const best = Math.max(...team.players.map((p) => p.pts));
@@ -175,7 +158,7 @@ function TeamStats({ team, category, playerId }: { team: FibaTeam; category: str
               <th className={cx(TH, "w-10 pl-4 text-left sm:pl-5")}>#</th>
               <th className={cx(TH, STICKY, "bg-panel-2 text-left")}>Igrač</th>
               <th className={TH} title="Minute">MIN</th>
-              {COLUMNS.map((c) => (
+              {BOX_COLS.map((c) => (
                 <th key={c.key} className={TH} title={c.title}>
                   {c.label}
                 </th>
@@ -198,7 +181,7 @@ function TeamStats({ team, category, playerId }: { team: FibaTeam; category: str
                     </span>
                   </td>
                   <td className={cx(TD, "text-fg-muted")}>{dnp ? "—" : p.minutes}</td>
-                  {COLUMNS.map((c) => (
+                  {BOX_COLS.map((c) => (
                     <td key={c.key} className={cx(TD, c.key === "pts" && "font-semibold", c.key === "pts" && p.pts === best && best > 0 && "font-bold")}>
                       {dnp ? "" : c.value(p)}
                     </td>
@@ -213,7 +196,7 @@ function TeamStats({ team, category, playerId }: { team: FibaTeam; category: str
               <td className={cx(TD, "pl-4 sm:pl-5")} />
               <td className={cx(STICKY, "bg-panel-2 py-2 pr-3 text-[14px]")}>Ekipa</td>
               <td className={TD} />
-              {COLUMNS.map((c) => (
+              {BOX_COLS.map((c) => (
                 <td key={c.key} className={TD}>
                   {c.key === "fd" ? "" : c.value(team.totals)}
                 </td>
@@ -224,7 +207,7 @@ function TeamStats({ team, category, playerId }: { team: FibaTeam; category: str
               <td className={cx(TD, "pl-4 sm:pl-5")} />
               <td className={cx(STICKY, "bg-panel-2 pb-3 pr-3 text-[13px] font-medium")}>%</td>
               <td />
-              {COLUMNS.map((c) => (
+              {BOX_COLS.map((c) => (
                 <td key={c.key} className={cx(TD, "pb-3 pt-0 text-[13px]")}>{c.pct?.(team.totals) ?? ""}</td>
               ))}
               <td />
@@ -242,43 +225,10 @@ function TeamStats({ team, category, playerId }: { team: FibaTeam; category: str
   );
 }
 
-const EXTRAS: { key: FibaExtra; label: string }[] = [
-  { key: "paint", label: "Poeni iz reketa" },
-  { key: "fastBreak", label: "Poeni iz kontre" },
-  { key: "secondChance", label: "Poeni iz druge šanse" },
-  { key: "fromTurnovers", label: "Poeni nakon izgubljenih lopti" },
-  { key: "bench", label: "Poeni s klupe" },
-  { key: "biggestLead", label: "Najveće vodstvo" },
-  { key: "biggestRun", label: "Najveća serija" },
-];
-
 /** Poređenje ekipa (traka po stavci) i najbolji igrači utakmice */
 function Compare({ game, playerId }: { game: FibaGame; playerId: (t: FibaTeam, p: FibaPlayer) => string }) {
   const { home, away } = game;
-  const h = home.totals;
-  const a = away.totals;
-  const rows: { label: string; home: number; away: number; text?: [string, string]; lowerBetter?: boolean }[] = [
-    { label: "Šut iz igre", home: h.fga ? h.fgm / h.fga : 0, away: a.fga ? a.fgm / a.fga : 0, text: [`${pct(h.fgm, h.fga) || "–"} (${h.fgm}/${h.fga})`, `${pct(a.fgm, a.fga) || "–"} (${a.fgm}/${a.fga})`] },
-    { label: "Dvojke", home: h.fga - h.tpa ? (h.fgm - h.tpm) / (h.fga - h.tpa) : 0, away: a.fga - a.tpa ? (a.fgm - a.tpm) / (a.fga - a.tpa) : 0, text: [`${pct(h.fgm - h.tpm, h.fga - h.tpa) || "–"} (${h.fgm - h.tpm}/${h.fga - h.tpa})`, `${pct(a.fgm - a.tpm, a.fga - a.tpa) || "–"} (${a.fgm - a.tpm}/${a.fga - a.tpa})`] },
-    { label: "Trice", home: h.tpa ? h.tpm / h.tpa : 0, away: a.tpa ? a.tpm / a.tpa : 0, text: [`${pct(h.tpm, h.tpa) || "–"} (${h.tpm}/${h.tpa})`, `${pct(a.tpm, a.tpa) || "–"} (${a.tpm}/${a.tpa})`] },
-    { label: "Slobodna bacanja", home: h.fta ? h.ftm / h.fta : 0, away: a.fta ? a.ftm / a.fta : 0, text: [`${pct(h.ftm, h.fta) || "–"} (${h.ftm}/${h.fta})`, `${pct(a.ftm, a.fta) || "–"} (${a.ftm}/${a.fta})`] },
-    { label: "Skokovi", home: h.reb, away: a.reb },
-    { label: "Skokovi u napadu", home: h.oreb, away: a.oreb },
-    { label: "Asistencije", home: h.ast, away: a.ast },
-    { label: "Ukradene lopte", home: h.stl, away: a.stl },
-    { label: "Blokade", home: h.blk, away: a.blk },
-    { label: "Izgubljene lopte", home: h.tov, away: a.tov, lowerBetter: true },
-    { label: "Lične greške", home: h.pf, away: a.pf, lowerBetter: true },
-    ...EXTRAS.flatMap((e) => (home.extras[e.key] == null || away.extras[e.key] == null ? [] : [{ label: e.label, home: home.extras[e.key]!, away: away.extras[e.key]! }])),
-    { label: "Indeks korisnosti", home: h.eff, away: a.eff },
-  ];
-
-  const leaders: { label: string; value: (p: FibaPlayer) => number }[] = [
-    { label: "Poeni", value: (p) => p.pts },
-    { label: "Skokovi", value: (p) => p.reb },
-    { label: "Asistencije", value: (p) => p.ast },
-    { label: "Indeks", value: (p) => p.eff },
-  ];
+  const rows = compareRows(game);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -290,25 +240,19 @@ function Compare({ game, playerId }: { game: FibaGame; playerId: (t: FibaTeam, p
             <span className="truncate text-right">{away.name}</span>
           </div>
           <ul className="divide-y divide-line">
-            {rows.map((r) => {
-              const total = r.home + r.away;
-              const share = total > 0 ? r.home / total : 0.5;
-              const homeBetter = r.lowerBetter ? r.home < r.away : r.home > r.away;
-              const awayBetter = r.lowerBetter ? r.away < r.home : r.away > r.home;
-              return (
-                <li key={r.label} className="px-4 py-2.5 sm:px-5">
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-3 text-[14px]">
-                    <span className={cx("scoreboard", homeBetter ? "font-semibold" : "text-fg-muted")}>{r.text?.[0] ?? r.home}</span>
-                    <span className="text-center text-[12px] font-semibold text-fg-muted">{r.label}</span>
-                    <span className={cx("scoreboard text-right", awayBetter ? "font-semibold" : "text-fg-muted")}>{r.text?.[1] ?? r.away}</span>
-                  </div>
-                  <div className="mt-1.5 flex h-1.5 gap-1" aria-hidden>
-                    <span className={cx("rounded-l-full", homeBetter ? "bg-fg" : "bg-fg-faint/40")} style={{ flex: share }} />
-                    <span className={cx("rounded-r-full", awayBetter ? "bg-fg" : "bg-fg-faint/40")} style={{ flex: 1 - share }} />
-                  </div>
-                </li>
-              );
-            })}
+            {rows.map((r) => (
+              <li key={r.label} className="px-4 py-2.5 sm:px-5">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-3 text-[14px]">
+                  <span className={cx("scoreboard", r.homeBetter ? "font-semibold" : "text-fg-muted")}>{r.homeText}</span>
+                  <span className="text-center text-[12px] font-semibold text-fg-muted">{r.label}</span>
+                  <span className={cx("scoreboard text-right", r.awayBetter ? "font-semibold" : "text-fg-muted")}>{r.awayText}</span>
+                </div>
+                <div className="mt-1.5 flex h-1.5 gap-1" aria-hidden>
+                  <span className={cx("rounded-l-full", r.homeBetter ? "bg-fg" : "bg-fg-faint/40")} style={{ flex: r.share }} />
+                  <span className={cx("rounded-r-full", r.awayBetter ? "bg-fg" : "bg-fg-faint/40")} style={{ flex: 1 - r.share }} />
+                </div>
+              </li>
+            ))}
           </ul>
           {(home.extras.leadChanges != null || home.extras.timesTied != null) && (
             <p className="border-t border-line px-4 py-2.5 text-[13px] text-fg-muted sm:px-5">
@@ -322,7 +266,7 @@ function Compare({ game, playerId }: { game: FibaGame; playerId: (t: FibaTeam, p
       <section>
         <SectionTitle>Najbolji igrači</SectionTitle>
         <div className="overflow-hidden rounded-lg border border-line bg-panel shadow-panel">
-          {leaders.map((l) => (
+          {GAME_LEADERS.map((l) => (
             <div key={l.label} className="border-b border-line last:border-b-0">
               <h3 className="bg-panel-2 px-4 py-1.5 text-[12px] font-semibold text-fg-muted sm:px-5">{l.label}</h3>
               {[home, away].map((t) => {
