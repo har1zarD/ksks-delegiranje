@@ -13,10 +13,10 @@ export const metadata = { title: "Takmičenja — KSKS" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Prvi filter: Omladinska liga KS i A2 liga jug; ostala takmičenja pod "Ostala takmičenja" */
-const isMain = (c: { name: string; category: string }) => isYouthLeague(c) || /^A2 liga jug\b/.test(c.name);
+/** Prvi filter: Omladinska liga KS, A2 liga jug i A1 liga žene; ostala takmičenja pod "Ostala takmičenja" */
+const isMain = (c: { name: string; category: string }) => isYouthLeague(c) || /^(?:A2 liga jug|A1 liga žene)\b/.test(c.name);
 
-/** Redoslijed prvog filtera: grupa 1 (juniori → unobasket), grupa 2, djevojčice, pa A2 liga jug */
+/** Redoslijed prvog filtera: grupa 1 (juniori → unobasket), grupa 2, djevojčice, pa A2 liga jug i A1 liga žene */
 function mainRank(c: { name: string; category: string }) {
   if (!isYouthLeague(c)) return 99;
   if (["kadetkinje", "pionirke"].includes(c.category) || /djevoj/i.test(c.name)) return 20 + ["kadetkinje", "pionirke", "minibasket"].indexOf(c.category);
@@ -56,7 +56,7 @@ async function Competitions({ searchParams }: { searchParams: SearchParams }) {
     <div className="flex flex-col gap-12">
       <div className="flex flex-col gap-4">
         <Segments full>
-          <Segment href="/admin/takmicenja" active={!others}>Omladinska liga i A2 jug</Segment>
+          <Segment href="/admin/takmicenja" active={!others}>Omladinska liga, A2 jug i A1 žene</Segment>
           <Segment href="/admin/takmicenja?prikaz=ostala" active={others}>Ostala takmičenja</Segment>
         </Segments>
         <Rows>
@@ -126,7 +126,7 @@ function CompetitionsSkeleton() {
   return (
     <Skeleton className="flex flex-col gap-12">
       <div className="flex flex-col gap-4">
-        <SegmentsSkeleton widths={["w-44", "w-36"]} full />
+        <SegmentsSkeleton widths={["w-60", "w-36"]} full />
         <ul className={ROWS}>
           {times(6, (i) => (
             <li key={i} className="flex items-center gap-4 py-4">

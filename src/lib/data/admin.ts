@@ -63,7 +63,7 @@ async function competitionMatchRows(competitionId: string) {
   return rows(
     await createAdminClient()
       .from("matches")
-      .select("id, number, round, home_team_id, away_team_id, starts_at, hall_id")
+      .select("id, number, round, home_team_id, away_team_id, starts_at, hall_id, status, home_score, away_score")
       .eq("competition_id", competitionId),
   );
 }

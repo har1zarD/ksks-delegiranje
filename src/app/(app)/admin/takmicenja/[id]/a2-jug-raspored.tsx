@@ -22,6 +22,7 @@ export async function CompetitionRaspored({ teams, competitionId, competitionNam
 }) {
   const [matches, halls, fiba] = await Promise.all([getCompetitionMatches(competitionId), getHalls(), getLeagueFibaResults()]);
   const teamId = new Map(teams.map((t) => [t.name, t.id]));
+  const teamName = new Map(teams.map((t) => [t.id, t.name]));
   const hallName = new Map(halls.map((h) => [h.id, h.name]));
   const taken = new Set(matches.map((m) => m.number));
   const fixtures = sourceFixtures.map((f) => {
@@ -81,6 +82,12 @@ export async function CompetitionRaspored({ teams, competitionId, competitionNam
                       </p>
                       {f.match ? (
                         <p className="mt-1 text-[14px] text-fg-muted">
+                          {/* Domaćin i gost kako je odigrano (domaćinstvo može biti obrnuto od rasporeda) */}
+                          {f.match.status === "finished" && f.match.home_score != null && f.match.away_score != null && (
+                            <>
+                              Odigrano: {teamName.get(f.match.home_team_id)} <span className="scoreboard px-1 font-semibold text-fg">{formatScore(f.match.home_score)} : {formatScore(f.match.away_score)}</span> {teamName.get(f.match.away_team_id)} ·{" "}
+                            </>
+                          )}
                           {matchNo(f.match.number)} · <span className="capitalize">{formatWeekday(f.match.starts_at)}</span>,{" "}
                           {formatDate(isoToSarajevo(f.match.starts_at).date)} u {formatTime(f.match.starts_at)} ·{" "}
                           {(f.match.hall_id && hallName.get(f.match.hall_id)) || "dvorana nije određena"} ·{" "}
